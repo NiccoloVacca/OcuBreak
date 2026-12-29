@@ -77,6 +77,8 @@ class App:
         self._build_menu()
 
         self._place_widget()
+        if not cfg.advanced.show_widget_at_start:
+            self.root.iconify()  # running in the background, reachable from the taskbar
         self.root.after(TICK_MS, self._tick)
         if self.instance is not None:
             self.root.after(REQUEST_POLL_MS, self._poll_requests)

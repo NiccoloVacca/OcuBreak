@@ -44,6 +44,7 @@ class SettingsWindow:
         self.preset_label = tk.StringVar(master=self.top)
         self.advisory_enabled = tk.BooleanVar(master=self.top)
         self.autostart = tk.BooleanVar(master=self.top, value=autostart_on)
+        self.show_widget_at_start = tk.BooleanVar(master=self.top)
         self.widgets: dict[str, tk.Widget] = {}
         self.pages: dict[str, tk.Frame] = {}
         self.tab_buttons: dict[str, tk.Button] = {}
@@ -194,8 +195,13 @@ class SettingsWindow:
             page, variable=self.autostart, bg=BG, fg=FG, selectcolor=PANEL,
             activebackground=BG, activeforeground=FG, state=state,
         ).grid(row=1, column=1, sticky="w")
+        self._label(page, "Mostra widget all'avvio", 2)
+        tk.Checkbutton(
+            page, variable=self.show_widget_at_start, bg=BG, fg=FG, selectcolor=PANEL,
+            activebackground=BG, activeforeground=FG,
+        ).grid(row=2, column=1, sticky="w")
         if not is_windows():
-            self._note(page, "L'avvio automatico è disponibile solo su Windows per ora.", 2)
+            self._note(page, "L'avvio automatico è disponibile solo su Windows per ora.", 3)
 
     # ----- form values ---------------------------------------------------
 
@@ -206,6 +212,7 @@ class SettingsWindow:
                     "idle_threshold_minutes", "text_color", "background_color", "background"):
             self.vars[key].set(str(form[key]))
         self.advisory_enabled.set(bool(form["advisory_enabled"]))
+        self.show_widget_at_start.set(bool(form["show_widget_at_start"]))
         self.autostart.set(autostart_on)
         self._update_states()
 
@@ -213,6 +220,7 @@ class SettingsWindow:
         form = {key: var.get() for key, var in self.vars.items()}
         form["preset"] = key_for_label(self.preset_label.get())
         form["advisory_enabled"] = self.advisory_enabled.get()
+        form["show_widget_at_start"] = self.show_widget_at_start.get()
         return form
 
     def _update_states(self) -> None:

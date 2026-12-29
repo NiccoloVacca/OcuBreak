@@ -51,6 +51,7 @@ class Lock:
 @dataclass
 class Advanced:
     idle_threshold_minutes: int = 5
+    show_widget_at_start: bool = True
 
 
 @dataclass
