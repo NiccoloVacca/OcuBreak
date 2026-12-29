@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .config import Config
 from .presets import resolve
-from .timers import Timers
+from .timers import BreakKind, Timers
 
 
 def build_timers(cfg: Config) -> Timers:
@@ -21,3 +21,21 @@ def build_timers(cfg: Config) -> Timers:
         advisory_break_s=cfg.advisory.break_seconds,
         advisory_enabled=cfg.advisory.enabled,
     )
+
+
+def overlay_spec(kind: BreakKind, cfg: Config, break_seconds: int) -> dict:
+    """Arguments for the overlay process, as a JSON-ready dict."""
+    if kind is BreakKind.MANDATORY:
+        title = "Pausa obbligatoria"
+        message = "Alzati, muoviti e guarda lontano."
+    else:
+        title = "Pausa consigliata"
+        message = f"Fissa un punto distante per almeno {break_seconds} secondi."
+    return {
+        "title": title,
+        "message": message,
+        "seconds": break_seconds,
+        "text_color": cfg.lock.text_color,
+        "background_color": cfg.lock.background_color,
+        "background": cfg.lock.background,
+    }

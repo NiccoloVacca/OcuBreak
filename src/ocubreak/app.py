@@ -6,13 +6,16 @@ in the next package; for now their events are only printed.
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
 import tkinter as tk
 from tkinter import messagebox, simpledialog
 
 from . import config as config_mod
 from .format import format_remaining
 from .platforms import is_windows
-from .schedule import build_timers
+from .schedule import build_timers, overlay_spec
 from .timers import MIN_SNOOZE_SECONDS, BreakKind, Event, ScheduleError, Timers
 
 BG = "#0E3B43"
@@ -50,6 +53,7 @@ class App:
         self.cfg = cfg
         self.timers: Timers = build_timers(cfg)
         self.paused = False  # "Spegni" / "Riattiva"
+        self._overlay: subprocess.Popen | None = None  # the running break overlay, if any
 
         self.root = tk.Tk()
         self.root.title("OcuBreak")
@@ -118,7 +122,7 @@ class App:
         self.menu.add_command(label="Impostazioni…", command=self._settings)              # 10
         self.menu.add_command(label="Riduci a icona", command=self._minimize)             # 11
         self.menu.add_separator()                                                          # 12
-        self.menu.add_command(label="Esci", command=self.root.destroy)                    # 13
+        self.menu.add_command(label="Esci", command=self._quit)                           # 13
 
     def _open_menu_at_button(self) -> None:
         x = self.menu_button.winfo_rootx()
@@ -144,12 +148,28 @@ class App:
             messagebox.showinfo("OcuBreak", str(exc), parent=self.root)
             return
         seconds = self.timers.break_s if kind is BreakKind.MANDATORY else self.timers.advisory_break_s
-        # Placeholder: the lock overlay will replace this timer in the next package.
-        self.root.after(int(seconds * 1000), self._end_break)
+        spec = overlay_spec(kind, self.cfg, int(seconds))
+        self._overlay = subprocess.Popen([sys.executable, "-m", "ocubreak.overlay", json.dumps(spec)])
+        self.root.after(500, self._watch_overlay)
+
+    def _watch_overlay(self) -> None:
+        """When the overlay process exits, the break is over (completed or emergency exit)."""
+        if self._overlay is None:
+            return
+        if self._overlay.poll() is None:
+            self.root.after(500, self._watch_overlay)
+            return
+        self._overlay = None
+        self._end_break()
 
     def _end_break(self) -> None:
         if self.timers.on_break:
             self.timers.end_break()
+
+    def _quit(self) -> None:
+        if self._overlay is not None:
+            self._overlay.terminate()
+        self.root.destroy()
 
     def _skip(self) -> None:
         try:
