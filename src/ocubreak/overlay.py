@@ -22,6 +22,8 @@ from .platforms import is_windows
 # Virtual-key codes for Ctrl+Alt+Shift+Q, read from the keyboard state.
 EMERGENCY_KEYS = (0x11, 0x12, 0x10, 0x51)  # Ctrl, Alt, Shift, Q
 REFRESH_MS = 250
+HOLD_SECONDS = 3.0  # press and hold the on-screen button this long to leave the break
+HOLD_BAR_WIDTH = 380  # pixels, matches the button width
 IMAGE_SUFFIXES = {".png", ".gif"}  # Tk reads these natively; JPEG and video come with mpv
 
 
@@ -37,6 +39,13 @@ class OverlaySpec:
 
 def parse_spec(raw: str) -> OverlaySpec:
     return OverlaySpec(**json.loads(raw))
+
+
+def hold_fraction(pressed_since: float | None, now: float, hold_seconds: float = HOLD_SECONDS) -> float:
+    """How much of the hold is done, from 0.0 (not pressed) to 1.0 (complete)."""
+    if pressed_since is None:
+        return 0.0
+    return min(1.0, max(0.0, (now - pressed_since) / hold_seconds))
 
 
 def emergency_combo_pressed() -> bool:
@@ -66,6 +75,8 @@ def run(spec: OverlaySpec) -> int:
 
     images: list[tk.PhotoImage] = []  # keep references, or Tk drops the images
     screens: list[tuple[tk.Toplevel, tk.Canvas, int]] = []
+
+    progress: list[tuple[tk.Canvas, int, int, int, int]] = []  # (canvas, bar, left, top, bottom)
 
     for mon in monitors:
         win = tk.Toplevel(root)
@@ -105,7 +116,39 @@ def run(spec: OverlaySpec) -> int:
             text=spec.message, fill=spec.text_color,
             font=("Segoe UI", max(14, mon.height // 45)),
         )
+        canvas.create_text(
+            cx, mon.height - 30,
+            text="Ctrl+Alt+Shift+Q per uscire", fill=spec.text_color,
+            font=("Segoe UI", max(10, mon.height // 80)),
+        )
+        hold_y = cy + int(mon.height * 0.35)
+        canvas.create_rectangle(
+            cx - 190, hold_y - 24, cx + 190, hold_y + 24,
+            outline=spec.text_color, fill=spec.background_color, width=2,
+            tags=("hold",),
+        )
+        canvas.create_text(
+            cx, hold_y,
+            text="Tieni premuto 3 secondi per uscire", fill=spec.text_color,
+            font=("Segoe UI", max(11, mon.height // 75)),
+            tags=("hold",),
+        )
+        bar_left, bar_top, bar_bottom = cx - 190, hold_y + 36, hold_y + 44
+        bar = canvas.create_rectangle(bar_left, bar_top, bar_left, bar_bottom, fill="#5EEAD4", outline="")
+        progress.append((canvas, bar, bar_left, bar_top, bar_bottom))
         screens.append((win, canvas, countdown))
+
+    hold: dict[str, float | None] = {"since": None}
+
+    def press(_event) -> None:
+        hold["since"] = time.monotonic()
+
+    def release(_event) -> None:
+        hold["since"] = None
+
+    for _, canvas, _ in screens:
+        canvas.tag_bind("hold", "<ButtonPress-1>", press)
+        canvas.bind("<ButtonRelease-1>", release)
 
     result = {"code": 0}
     deadline = time.monotonic() + spec.seconds
@@ -116,9 +159,12 @@ def run(spec: OverlaySpec) -> int:
 
     def refresh() -> None:
         remaining = deadline - time.monotonic()
-        if remaining <= 0 or emergency_combo_pressed():
+        fraction = hold_fraction(hold["since"], time.monotonic())
+        if remaining <= 0 or emergency_combo_pressed() or fraction >= 1.0:
             finish(0)
             return
+        for canvas, bar, left, top, bottom in progress:
+            canvas.coords(bar, left, top, left + HOLD_BAR_WIDTH * fraction, bottom)
         text = format_remaining(remaining)
         for win, canvas, countdown in screens:
             canvas.itemconfigure(countdown, text=text)

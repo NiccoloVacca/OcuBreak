@@ -18,8 +18,8 @@ class Preset:
 PRESETS: dict[str, Preset] = {
     p.key: p
     for p in (
-        Preset("polonia_germania", "Poland / Germany", 60, 5),
-        Preset("italia", "Italy", 120, 15),
+        Preset("polonia_germania", "5 min every 60", 60, 5),
+        Preset("italia", "15 min every 120", 120, 15),
         Preset("5_su_45", "5 min every 45", 45, 5),
         Preset("10_su_90", "10 min every 90", 90, 10),
     )

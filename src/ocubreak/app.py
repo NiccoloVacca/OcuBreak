@@ -7,21 +7,28 @@ in the next package; for now their events are only printed.
 from __future__ import annotations
 
 import json
+import queue
 import subprocess
 import sys
 import tkinter as tk
-from tkinter import messagebox, simpledialog
+from tkinter import messagebox
 
 from . import config as config_mod
+from .dialogs import ask_minutes
 from .format import format_remaining
+from .instance import Instance
 from .platforms import is_windows
+from .notifications import Action, PromptKind, PromptWindow, prompt_actions
 from .schedule import build_timers, overlay_spec
+from .settings_window import SettingsWindow
 from .timers import MIN_SNOOZE_SECONDS, BreakKind, Event, ScheduleError, Timers
 
 BG = "#0E3B43"
 FG = "#F0FDFA"
 ACCENT = "#5EEAD4"
 TICK_MS = 1000
+REQUEST_POLL_MS = 300  # how often to check for a second launch
+WIDGET_RIGHT_MARGIN = 160  # px between the widget and the right edge of the screen
 
 # Indices of the menu entries, so they can be updated in place.
 MENU_STATUS = 0
@@ -44,16 +51,21 @@ def read_idle_seconds() -> float:
 
 
 class App:
-    def __init__(self, cfg: config_mod.Config) -> None:
+    def __init__(self, cfg: config_mod.Config, instance: Instance | None = None) -> None:
         if is_windows():
             from .platforms import windows
 
             windows.enable_dpi_awareness()
 
         self.cfg = cfg
+        self.instance = instance
         self.timers: Timers = build_timers(cfg)
         self.paused = False  # "Spegni" / "Riattiva"
         self._overlay: subprocess.Popen | None = None  # the running break overlay, if any
+        self._prompt: PromptWindow | None = None
+        self._prompt_kind: PromptKind | None = None
+        self._settings_window: SettingsWindow | None = None
+        self._timers_dirty = False
 
         self.root = tk.Tk()
         self.root.title("OcuBreak")
@@ -64,9 +76,33 @@ class App:
         self._build_widget()
         self._build_menu()
 
-        screen_width = self.root.winfo_screenwidth()
-        self.root.geometry(f"+{screen_width - 260}+60")
+        self._place_widget()
         self.root.after(TICK_MS, self._tick)
+        if self.instance is not None:
+            self.root.after(REQUEST_POLL_MS, self._poll_requests)
+
+    def _place_widget(self) -> None:
+        """Near the top-right corner, kept clear of the screen edge, using the real widget size."""
+        self.root.update_idletasks()
+        width = self.root.winfo_reqwidth()
+        x = max(0, self.root.winfo_screenwidth() - width - WIDGET_RIGHT_MARGIN)
+        self.root.geometry(f"+{x}+40")
+
+    def _poll_requests(self) -> None:
+        """A second launch of OcuBreak asks this copy to show the widget again."""
+        assert self.instance is not None
+        try:
+            while True:
+                self.instance.requests.get_nowait()
+                self._show_widget()
+        except queue.Empty:
+            pass
+        self.root.after(REQUEST_POLL_MS, self._poll_requests)
+
+    def _show_widget(self) -> None:
+        self.root.deiconify()
+        self.root.lift()
+        self.root.focus_force()
 
     # ----- widget --------------------------------------------------------
 
@@ -147,6 +183,7 @@ class App:
         except ScheduleError as exc:
             messagebox.showinfo("OcuBreak", str(exc), parent=self.root)
             return
+        self._close_prompt()  # a mandatory break closes any open notice
         seconds = self.timers.break_s if kind is BreakKind.MANDATORY else self.timers.advisory_break_s
         spec = overlay_spec(kind, self.cfg, int(seconds))
         self._overlay = subprocess.Popen([sys.executable, "-m", "ocubreak.overlay", json.dumps(spec)])
@@ -165,6 +202,8 @@ class App:
     def _end_break(self) -> None:
         if self.timers.on_break:
             self.timers.end_break()
+        if self._timers_dirty:
+            self._rebuild_timers()
 
     def _quit(self) -> None:
         if self._overlay is not None:
@@ -182,12 +221,11 @@ class App:
         if max_minutes < MIN_SNOOZE_SECONDS // 60:
             messagebox.showinfo("OcuBreak", "Non ci sono rinvii disponibili.", parent=self.root)
             return
-        minutes = simpledialog.askinteger(
+        minutes = ask_minutes(
+            self.root,
             "Richiedimelo tra",
-            f"Minuti (da 1 a {max_minutes}):",
-            parent=self.root,
-            minvalue=1,
-            maxvalue=max_minutes,
+            f"Quanti minuti? (da 1 a {max_minutes})",
+            max_minutes,
         )
         if minutes is None:
             return
@@ -202,7 +240,51 @@ class App:
         self._refresh_menu()
 
     def _settings(self) -> None:
-        messagebox.showinfo("OcuBreak", "Le impostazioni arrivano nel prossimo pacchetto.", parent=self.root)
+        if self._settings_window is not None:
+            self._settings_window.top.lift()
+            return
+        self._settings_window = SettingsWindow(
+            self.root,
+            self.cfg,
+            self._autostart_enabled(),
+            on_save=self._apply_settings,
+            on_closed=self._settings_closed,
+        )
+
+    def _settings_closed(self) -> None:
+        self._settings_window = None
+
+    def _autostart_enabled(self) -> bool:
+        if not is_windows():
+            return False
+        from .platforms import windows
+
+        return windows.autostart_enabled()
+
+    def _apply_settings(self, cfg: config_mod.Config, autostart: bool) -> None:
+        config_mod.save(cfg)
+        if is_windows():
+            from .platforms import windows
+
+            if autostart:
+                windows.enable_autostart()
+            else:
+                windows.disable_autostart()
+        self.cfg = cfg
+        if self.timers.on_break or self._overlay is not None:
+            self._timers_dirty = True  # rebuilt when the current break ends
+            messagebox.showinfo(
+                "OcuBreak",
+                "I nuovi tempi si applicheranno alla fine della pausa in corso.",
+                parent=self.root,
+            )
+        else:
+            self._rebuild_timers()
+
+    def _rebuild_timers(self) -> None:
+        self._close_prompt()
+        self.timers = build_timers(self.cfg)
+        self._timers_dirty = False
 
     def _minimize(self) -> None:
         # Iconify (taskbar), not withdraw: a hidden window could not be reopened yet.
@@ -224,9 +306,47 @@ class App:
     def _on_event(self, event: Event) -> None:
         if event is Event.MANDATORY_DUE:
             self._start_break(BreakKind.MANDATORY)
-        else:
-            # Notifications arrive in the next package; for now they are logged.
-            print(f"[ocubreak] {event.name}", flush=True)
+        elif event is Event.NOTICE_DUE:
+            self._show_prompt(PromptKind.NOTICE)
+        elif event is Event.ADVISORY_DUE:
+            self._show_prompt(PromptKind.ADVISORY)
+
+    # ----- notifications -------------------------------------------------
+
+    def _show_prompt(self, kind: PromptKind) -> None:
+        if self._prompt is not None or self.timers.on_break:
+            return  # only one prompt at a time, and none during a break
+        actions = prompt_actions(
+            kind,
+            can_skip=self.timers.can_skip(),
+            can_remind=self.timers.max_snooze_s() >= MIN_SNOOZE_SECONDS,
+        )
+        self._prompt = PromptWindow(self.root, self._prompt_text(kind), actions, self._on_prompt_action)
+        self._prompt_kind = kind
+
+    def _prompt_text(self, kind: PromptKind) -> str:
+        if kind is PromptKind.NOTICE:
+            return f"Pausa obbligatoria tra {format_remaining(self.timers.t_mandatory)}"
+        return f"Tempo di fissare un punto distante per {self.timers.advisory_break_s} secondi"
+
+    def _on_prompt_action(self, action: Action) -> None:
+        kind = self._prompt_kind
+        self._close_prompt()
+        if action is Action.BREAK_NOW:
+            is_notice = kind is PromptKind.NOTICE
+            self._start_break(BreakKind.MANDATORY if is_notice else BreakKind.ADVISORY)
+        elif action in (Action.WAIT, Action.IGNORE):
+            self.timers.dismiss_prompt()
+        elif action is Action.REMIND:
+            self._remind()
+        elif action is Action.SKIP:
+            self._skip()
+
+    def _close_prompt(self) -> None:
+        if self._prompt is not None:
+            self._prompt.close()
+            self._prompt = None
+            self._prompt_kind = None
 
     def _refresh_widget(self) -> None:
         """Update the countdown labels. Called every second; the menu is not touched here."""
@@ -238,6 +358,8 @@ class App:
             advisory_text = format_remaining(t.t_advisory) if self.cfg.advisory.enabled else "—"
         self.value_mandatory.config(text=mandatory_text)
         self.value_advisory.config(text=advisory_text)
+        if self._prompt is not None and self._prompt_kind is not None:
+            self._prompt.set_text(self._prompt_text(self._prompt_kind))
 
     def _status_text(self) -> str:
         if self.paused:

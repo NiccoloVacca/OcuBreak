@@ -50,6 +50,18 @@ def enable_autostart(python_exe: Path | None = None) -> Path:
     return target
 
 
+def start_menu_folder() -> Path:
+    return config_dir().parent / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+
+
+def install_start_menu_entry(python_exe: Path | None = None) -> Path:
+    """Write the 'OcuBreak' entry in the Start menu. Rewritten at every start, so it follows the Python in use."""
+    target = start_menu_folder() / f"{APP_NAME}.vbs"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(autostart_script(Path(python_exe or sys.executable)), encoding="utf-16")
+    return target
+
+
 def disable_autostart() -> None:
     (startup_folder() / AUTOSTART_FILE).unlink(missing_ok=True)
 
