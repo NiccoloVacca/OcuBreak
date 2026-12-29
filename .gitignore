@@ -1,0 +1,21 @@
+# Ambiente virtuale locale
+.venv/
+venv/
+
+# Cache di Python e test
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Build e pacchetti generati
+build/
+dist/
+*.egg-info/
+
+# Impostazioni personali degli editor
+.vscode/
+.idea/
+
+# File di sistema
+.DS_Store
+Thumbs.db

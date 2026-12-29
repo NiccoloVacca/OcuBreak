@@ -25,6 +25,23 @@ Processes:
 - **Lock overlay**: a separate process, started only during a break and terminated at its end.
 - **Notification popups**: small borderless Tk windows, bottom-right of the screen.
 
+## 2.1 Platforms
+
+Supported platforms: **Windows 10 and 11**, and **Linux with X11**. macOS comes in a later phase.
+
+Timer logic, configuration, and the user interface are platform-neutral. Operating-system specifics live in `src/ocubreak/platforms/`:
+
+| Feature | Windows | Linux (X11) |
+|---|---|---|
+| Input idle time | `GetLastInputInfo` via ctypes | XScreenSaver extension via ctypes (libXss) |
+| Monitors | `EnumDisplayMonitors`, physical pixels (DPI awareness enabled at startup) | X11 screen geometry |
+| Video background | mpv embedded with `--wid` (window handle) | mpv embedded with `--wid` (X window id) |
+| Configuration file | `%APPDATA%\ocubreak\config.toml` | `~/.config/ocubreak/config.toml` |
+| Autostart | VBScript in the per-user Startup folder, started with `pythonw.exe` | `.desktop` file in `~/.config/autostart/` |
+| Input capture during a break | Topmost full-screen windows, one per monitor | X11 keyboard and pointer grab |
+
+On Windows, Ctrl+Alt+Del is handled by the system and cannot be blocked by an ordinary application, and the Windows key can still open the Start menu. The lock covers every screen and captures input for OcuBreak windows. The emergency key stays available at all times.
+
 ## 3. Settings
 
 The settings menu is a window with tabs. Each tab groups related fields.

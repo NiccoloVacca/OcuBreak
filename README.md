@@ -27,7 +27,7 @@ A desktop app that reminds you to take regular breaks and, when needed, enforces
 
 ## Requirements
 
-- Linux with an X11 session (Wayland is not supported)
+- Windows 10 or 11, or Linux with an X11 session (Wayland is not supported)
 - Python 3.11 or newer
 - Tkinter, usually packaged as `python3-tk`
 - `mpv` (optional), for image or video backgrounds
@@ -108,9 +108,9 @@ idle_threshold_minutes = 5
 ```mermaid
 stateDiagram-v2
     [*] --> Working
-    Working --> Advisory: advisory timer = 0
+    Working --> Advisory: advisory timer = 0 (mandatory break far away)
     Advisory --> Working: break ends (advisory timer reset)
-    Working --> Notice: mandatory timer ≤ notice time
+    Working --> Notice: advisory timer = 0 and mandatory break within the notice time
     Notice --> Working: "Wait" or "Remind me in…"
     Notice --> Mandatory: mandatory timer = 0 or "Break now"
     Working --> Mandatory: mandatory timer = 0

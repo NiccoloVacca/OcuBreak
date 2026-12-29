@@ -27,7 +27,7 @@ Applicazione desktop che ricorda di fare pause regolari e, quando serve, le impo
 
 ## Requisiti
 
-- Linux con sessione X11 (Wayland non è supportato)
+- Windows 10 o 11, oppure Linux con sessione X11 (Wayland non è supportato)
 - Python 3.11 o superiore
 - Tkinter, di solito nel pacchetto `python3-tk`
 - `mpv` (opzionale), per sfondi immagine o video
@@ -77,24 +77,24 @@ Apri **Impostazioni** dal menu del widget. Le impostazioni sono salvate in:
 Esempio:
 
 ```toml
-[obbligatoria]
-preset = "polonia_germania"  # polonia_germania | italia | 5_su_45 | 10_su_90 | personalizzato
-ciclo_minuti = 60            # usato solo con preset = "personalizzato"
-pausa_minuti = 5             # usato solo con preset = "personalizzato"
-preavviso_minuti = 2         # anticipo della notifica di preavviso
+[mandatory]
+preset = "polonia_germania"  # polonia_germania | italia | 5_su_45 | 10_su_90 | custom
+cycle_minutes = 60           # usato solo con preset = "custom"
+break_minutes = 5            # usato solo con preset = "custom"
+notice_minutes = 2           # anticipo della notifica di preavviso
 
-[consigliata]
-attiva = true
-intervallo_minuti = 20
-pausa_secondi = 20
+[advisory]
+enabled = true
+interval_minutes = 20
+break_seconds = 20
 
-[blocco]
-colore_testo = "#FFFFFF"
-colore_sfondo = "#000000"
-sfondo = ""                  # percorso di un'immagine o di un video
+[lock]
+text_color = "#FFFFFF"
+background_color = "#000000"
+background = ""              # percorso di un'immagine o di un video
 
-[avanzate]
-soglia_inattivita_minuti = 5
+[advanced]
+idle_threshold_minutes = 5
 ```
 
 ## Come funzionano i timer
@@ -110,7 +110,7 @@ stateDiagram-v2
     [*] --> Lavoro
     Lavoro --> Consigliata: timer consigliata = 0
     Consigliata --> Lavoro: fine pausa (azzera solo il timer consigliata)
-    Lavoro --> Preavviso: timer obbligatoria ≤ preavviso
+    Lavoro --> Preavviso: timer consigliata = 0 e pausa obbligatoria entro il preavviso
     Preavviso --> Lavoro: "Aspetta" o "Richiedimelo tra…"
     Preavviso --> Obbligatoria: timer obbligatoria = 0 o "Blocca ora"
     Lavoro --> Obbligatoria: timer obbligatoria = 0

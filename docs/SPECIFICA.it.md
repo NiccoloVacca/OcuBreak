@@ -25,6 +25,23 @@ Processi:
 - **Overlay di blocco**: processo separato, avviato solo durante la pausa e terminato alla fine.
 - **Popup di notifica**: piccole finestre Tk, senza bordi, in basso a destra.
 
+## 2.1 Piattaforme
+
+Piattaforme supportate: **Windows 10 e 11**, e **Linux con X11**. Il supporto a macOS arriverà in una fase successiva.
+
+La logica dei timer, la configurazione e l'interfaccia sono indipendenti dal sistema operativo. Le parti specifiche si trovano in `src/ocubreak/platforms/`:
+
+| Funzione | Windows | Linux (X11) |
+|---|---|---|
+| Tempo di inattività | `GetLastInputInfo` via ctypes | estensione XScreenSaver via ctypes (libXss) |
+| Monitor | `EnumDisplayMonitors`, in pixel fisici (supporto DPI attivato all'avvio) | geometria dello schermo X11 |
+| Sfondo video | mpv incorporato con `--wid` (handle della finestra) | mpv incorporato con `--wid` (id della finestra X) |
+| File di configurazione | `%APPDATA%\ocubreak\config.toml` | `~/.config/ocubreak/config.toml` |
+| Avvio automatico | script VBScript nella cartella Esplora Avvio dell'utente, eseguito con `pythonw.exe` | file `.desktop` in `~/.config/autostart/` |
+| Cattura dell'input durante la pausa | finestre a schermo intero in primo piano, una per monitor | cattura di tastiera e puntatore X11 |
+
+Su Windows, Ctrl+Alt+Canc è gestito dal sistema e un'app normale non può bloccarlo. Il tasto Windows può ancora aprire il menu Start. Il blocco copre tutti gli schermi e cattura l'input per le finestre di OcuBreak. Il tasto d'emergenza resta sempre disponibile.
+
 ## 3. Impostazioni
 
 Il menu impostazioni è una finestra con schede (tab). Ogni scheda raggruppa campi correlati.
