@@ -14,7 +14,6 @@ import json
 import sys
 import time
 from dataclasses import dataclass
-from pathlib import Path
 
 from .format import format_remaining
 from .platforms import is_windows
@@ -24,7 +23,6 @@ EMERGENCY_KEYS = (0x11, 0x12, 0x10, 0x51)  # Ctrl, Alt, Shift, Q
 REFRESH_MS = 250
 HOLD_SECONDS = 3.0  # press and hold the on-screen button this long to leave the break
 HOLD_BAR_WIDTH = 380  # pixels, matches the button width
-IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif"}  # pictures only; video is not supported
 ANIMATION_MS = 90  # frame delay of the eye-rest animations
 
 
@@ -35,7 +33,6 @@ class OverlaySpec:
     seconds: int
     text_color: str = "#FFFFFF"
     background_color: str = "#000000"
-    background: str = ""
     language: str = "en"
     tip_title: str = ""
     tip_text: str = ""
@@ -71,27 +68,6 @@ def emergency_combo_pressed() -> bool:
 
     user32 = ctypes.windll.user32
     return all(bool(user32.GetAsyncKeyState(vk) & 0x8000) for vk in EMERGENCY_KEYS)
-
-
-def _to_photo(pil_image, master, tk):
-    from PIL import ImageTk
-
-    return ImageTk.PhotoImage(pil_image, master=master)
-
-
-def _draw_background(canvas, path, width, height, keep, master, tk) -> None:
-    """The picture fills the whole screen, keeping its proportions. Without Pillow it is shown at its own size."""
-    from . import images as pictures
-
-    scaled = pictures.background_image(path, width, height)
-    if scaled is not None:
-        photo = _to_photo(scaled, master, tk)
-        keep.append(photo)
-        canvas.create_image(0, 0, anchor="nw", image=photo)
-        return
-    image = tk.PhotoImage(file=path)
-    keep.append(image)
-    canvas.create_image(width // 2, height // 2, image=image)
 
 
 def _cycle(root, canvas, item, photos, index: int) -> None:
@@ -146,8 +122,6 @@ def run(spec: OverlaySpec) -> int:
         canvas.pack(fill="both", expand=True)
 
         cx, cy = mon.width // 2, mon.height // 2
-        if spec.background and Path(spec.background).suffix.lower() in IMAGE_SUFFIXES:
-            _draw_background(canvas, spec.background, mon.width, mon.height, images, win, tk)
 
         canvas.create_text(
             cx, cy - mon.height // 5,

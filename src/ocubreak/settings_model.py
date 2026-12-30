@@ -48,7 +48,6 @@ def to_form(cfg: Config) -> dict:
         "advisory_message": cfg.advisory.message,
         "text_color": cfg.lock.text_color,
         "background_color": cfg.lock.background_color,
-        "background": cfg.lock.background,
         "idle_threshold_minutes": str(cfg.advanced.idle_threshold_minutes),
         "show_widget_at_start": cfg.advanced.show_widget_at_start,
         "idle_detection": cfg.advanced.idle_detection,
@@ -96,7 +95,6 @@ def from_form(form: dict) -> Config:
         lock=Lock(
             text_color=_color(form, "text_color", "label.text_color"),
             background_color=_color(form, "background_color", "label.background_color"),
-            background=str(form["background"]).strip(),
         ),
         advanced=Advanced(
             idle_threshold_minutes=_whole_number(form, "idle_threshold_minutes", "label.idle"),

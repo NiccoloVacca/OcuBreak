@@ -11,7 +11,7 @@ def test_missing_file_gives_defaults(tmp_path):
 def test_round_trip_keeps_values(tmp_path):
     path = tmp_path / "config.toml"
     original = cfg.Config()
-    original.lock.background = "/home/utente/immagini/sfondo \"bello\".png"
+    original.advisory.message = "Respira \"piano\"."
     original.mandatory.preset = "italia"
     cfg.save(original, path)
     assert cfg.load(path) == original

@@ -15,30 +15,25 @@
 
 # OcuBreak
 
-Applicazione desktop che ricorda di fare pause regolari e, quando serve, le impone con un blocco a schermo intero.
+**Pause regolari al computer, imposte quando servono.**
 
-- **Pausa obbligatoria**: blocco a schermo intero su tutti i monitor, con countdown.
-- **Pausa consigliata**: breve pausa periodica (default 20 secondi ogni 20 minuti), con notifica.
-- **Widget**: conto alla rovescia sempre visibile fino alla prossima pausa.
-- **Rinvio**: posticipa una pausa obbligatoria, entro un limite che tutela la salute.
+Ore davanti allo schermo affaticano occhi, collo e postura, e un semplice avviso è facile da ignorare. OcuBreak mostra il conto alla rovescia alla prossima pausa e, quando arriva il momento, copre tutti i monitor con una schermata di pausa a schermo intero, così la pausa avviene davvero. Puoi sempre terminarla in anticipo con un tasto d'emergenza.
+
+<!-- Qui va uno screenshot o una GIF di una pausa. -->
+
+## Funzionalità
+
+- **Pausa obbligatoria**: una schermata a tutto schermo su ogni monitor, con il conto alla rovescia.
+- **Pausa consigliata**: una breve pausa ogni 20 minuti per default, con una notifica e un consiglio per riposare gli occhi, alcuni con una breve animazione.
+- **Preavviso**: un avviso prima della pausa obbligatoria, con la possibilità di rinviarla o saltarla entro limiti sicuri.
+- **Widget sempre visibile**: il tempo che manca a ogni pausa, con un menu.
+- **Preset**: dalla regola polacca e tedesca (5 minuti ogni 60) a un programma personalizzato.
+- **Lingue**: inglese (predefinito) e italiano, da cambiare in qualsiasi momento.
+- **Rilevamento dell'inattività**: i timer si fermano quando smetti di usare tastiera e mouse, e puoi disattivarlo.
+- **Nessuna dipendenza**: usa solo la libreria standard di Python.
 
 > [!NOTE]
-> **Stato: prima versione.** Le piattaforme supportate sono **Windows 10 e 11** e **Linux con X11**. Il supporto a macOS arriverà in una versione successiva. Le funzioni descritte sono implementate, ma vanno ancora provate: segnala ciò che non funziona.
-
-## Requisiti
-
-- Windows 10 o 11, oppure Linux con sessione X11 (Wayland non è supportato)
-- Python 3.11 o superiore (non serve per l'eseguibile di Windows)
-- Tkinter, di solito nel pacchetto `python3-tk`
-- `mpv` (opzionale), per sfondi immagine o video
-
-Su Debian o Ubuntu:
-
-```bash
-sudo apt install python3 python3-venv python3-tk libxss1 mpv
-```
-
-Su Fedora servono `python3-tkinter` e `libXScrnSaver`. Su Arch servono `tk` e `libxss`.
+> **Stato: prima versione.** Le piattaforme supportate sono **Windows 10/11** e **Linux con X11**. Il supporto a macOS arriverà in seguito. Le funzioni sono implementate ma vanno ancora provate: segnala ciò che non funziona.
 
 ## Installazione
 
@@ -46,7 +41,19 @@ Su Fedora servono `python3-tkinter` e `libXScrnSaver`. Su Arch servono `tk` e `l
 
 Scarica `OcuBreak.exe` dalla pagina [Releases](https://github.com/niccolovacca/ocubreak/releases) e avvialo. Windows potrebbe mostrare un avviso di SmartScreen, perché il file non è firmato: clicca su **Ulteriori informazioni**, poi su **Esegui comunque**.
 
-### Da sorgente (Windows e Linux)
+Per l'eseguibile non serve installare Python.
+
+### Linux e da sorgente
+
+Ti servono Python 3.11 o superiore e Tkinter. Su Debian o Ubuntu:
+
+```bash
+sudo apt install python3 python3-venv python3-tk libxss1
+```
+
+Su Fedora servono `python3-tkinter` e `libXScrnSaver`. Su Arch servono `tk` e `libxss`. Wayland non è supportato: usa una sessione X11.
+
+Poi:
 
 ```bash
 git clone https://github.com/niccolovacca/ocubreak.git
@@ -54,40 +61,65 @@ cd ocubreak
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
+ocubreak
 ```
 
-## Avvio
+Su Windows da sorgente, usa `py -3.12 -m venv .venv` e `.\.venv\Scripts\Activate.ps1`, poi `pip install -e .` e `ocubreak`.
 
-Su Windows apri **OcuBreak** dal menu Start. Su Linux, dopo l'installazione, lancia `ocubreak` da terminale. Se è già in esecuzione, riaprirlo mostra di nuovo il widget.
+## Primo avvio
 
-Il widget ha un pulsante ☰ e un menu con il clic destro. Le voci sono scritte per esteso, per esempio "Avvia pausa obbligatoria ora" e "Salta la prossima pausa".
+1. Avvia OcuBreak. Il widget mostra il tempo che manca alle pause obbligatoria e consigliata.
+2. Usa il pulsante ☰, o il clic destro sul widget, per avviare subito una pausa, saltare la prossima o aprire le impostazioni.
+3. Scegli la lingua con i pulsanti **English / Italiano** sotto i timer.
+
+Su Windows OcuBreak è anche nel menu Start. Riaprirlo mentre è in esecuzione riporta in primo piano il widget.
+
+## Esempio
+
+Con il preset predefinito, OcuBreak ti lascia lavorare per 60 minuti. Due minuti prima della pausa obbligatoria compare un preavviso con il tempo che manca, e puoi rinviarla entro i limiti descritti più sotto. Quando la pausa inizia, ogni monitor mostra il conto alla rovescia, un breve esercizio come "Metti a fuoco il dito" con la sua animazione, e il suggerimento per il tasto d'emergenza. Dopo cinque minuti lo schermo torna normale e i timer ripartono.
+
+Per cambiare il programma e il messaggio della pausa consigliata, usa questo in `config.toml`:
+
+```toml
+[mandatory]
+preset = "custom"
+cycle_minutes = 90
+break_minutes = 10
+
+[advisory]
+message = "Guarda fuori dalla finestra e sbatti lentamente le palpebre."
+```
 
 ## Configurazione
 
 Apri **Impostazioni** dal menu del widget. Le impostazioni sono salvate in:
 
 ```
-~/.config/ocubreak/config.toml
+~/.config/ocubreak/config.toml          (Linux)
+%APPDATA%\ocubreak\config.toml          (Windows)
 ```
 
-Esempio:
+Esempio completo:
 
 ```toml
+[interface]
+language = "it"                # "en" oppure "it"
+
 [mandatory]
-preset = "polonia_germania"  # polonia_germania | italia | 5_su_45 | 10_su_90 | custom
-cycle_minutes = 60           # usato solo con preset = "custom"
-break_minutes = 5            # usato solo con preset = "custom"
-notice_minutes = 2           # anticipo della notifica di preavviso
+preset = "polonia_germania"    # polonia_germania | italia | 5_su_45 | 10_su_90 | custom
+cycle_minutes = 60             # usato solo con preset = "custom"
+break_minutes = 5              # usato solo con preset = "custom"
+notice_minutes = 2             # anticipo del preavviso
 
 [advisory]
 enabled = true
 interval_minutes = 20
 break_seconds = 20
+message = ""                   # vuoto: il messaggio standard, fino a 140 caratteri
 
 [lock]
 text_color = "#FFFFFF"
 background_color = "#000000"
-background = ""              # percorso di un'immagine o di un video
 
 [advanced]
 idle_detection = true          # false: i timer non si fermano mai per inattività
@@ -97,7 +129,7 @@ show_widget_at_start = true    # false: all'avvio resta ridotto a icona nella ba
 
 ## Come funzionano i timer
 
-- Con il rilevamento dell'inattività attivo (predefinito), i timer contano solo mentre usi il computer: dopo 5 minuti senza input da tastiera o mouse si fermano. Puoi disattivarlo nelle Impostazioni per far contare il tempo sempre, per esempio mentre segui un corso.
+- Con il rilevamento dell'inattività attivo (predefinito), i timer contano solo mentre usi il computer: dopo 5 minuti senza input da tastiera o mouse si fermano. Puoi disattivarlo per far contare il tempo sempre, per esempio mentre segui un corso.
 - Una pausa obbligatoria completata azzera entrambi i timer.
 - Una pausa consigliata completata azzera solo il proprio timer.
 - Durante qualsiasi pausa i timer sono congelati.
@@ -120,7 +152,7 @@ stateDiagram-v2
 
 ## Note sulla salute
 
-Il preset predefinito è 5 minuti ogni 60, come riportato per Polonia e Germania. Il preset "italia" (15 minuti ogni 2 ore) corrisponde alla regola generale per il lavoro al videoterminale, se il contratto non prevede diversamente. Verifica le regole che ti riguardano prima di affidartici.
+Il preset predefinito è 5 minuti ogni 60, come riportato per Polonia e Germania. Il preset "15 min every 120" corrisponde alla regola generale per il lavoro al videoterminale in Italia, se il contratto non prevede diversamente. Verifica le regole che ti riguardano prima di affidartici.
 
 La pausa consigliata di 20 secondi ogni 20 minuti è un consiglio diffuso in ambito oculistico, non un obbligo.
 
@@ -128,7 +160,7 @@ OcuBreak non sostituisce il parere di un medico o del medico competente.
 
 ## Uscire da una pausa
 
-Durante una pausa puoi terminarla in anticipo con il tasto d'emergenza impostato nelle Impostazioni. Il default è **Ctrl+Alt+Shift+Q**. Un'uscita anticipata conta come pausa completata.
+Durante una pausa puoi terminarla in anticipo con il tasto d'emergenza. Il default è **Ctrl+Alt+Shift+Q**. Un'uscita anticipata conta come pausa completata. Puoi anche tenere premuto per tre secondi il pulsante sullo schermo.
 
 L'app non deve mai bloccare il computer in modo permanente. Se qualcosa va storto, puoi sempre terminare il processo da un altro terminale, per esempio via SSH o su una console virtuale (Ctrl+Alt+F3).
 
@@ -139,14 +171,20 @@ pip install -e ".[dev]"
 pytest
 ```
 
+Le animazioni per riposare gli occhi sono generate da `packaging/make_tip_animations.py`, che richiede Pillow. I GIF generati sono in `src/ocubreak/assets/tips/`.
+
 ## Roadmap
 
-- [ ] Logica dei timer, con test
-- [ ] Widget e menu
-- [ ] Blocco a schermo intero su più monitor
-- [ ] Sfondi immagine e video
-- [ ] Rinvio e salto
-- [ ] Avvio automatico
+- [x] Logica dei timer, con test
+- [x] Widget e menu
+- [x] Blocco a schermo intero su più monitor
+- [x] Rinvio e salto
+- [x] Avvio automatico
+- [x] Interfaccia in italiano e inglese
+- [x] Consigli per riposare gli occhi con animazioni
+- [ ] Sfondi video
+- [ ] Altre animazioni per gli esercizi
+- [ ] Tasto d'emergenza configurabile
 - [ ] Supporto macOS
 
 ## Sostieni il progetto

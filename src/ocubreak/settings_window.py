@@ -205,8 +205,6 @@ class SettingsWindow:
     def _build_lock(self, page: tk.Frame) -> None:
         self._color_row(page, "text_color", t("label.text_color"), 0)
         self._color_row(page, "background_color", t("label.background_color"), 1)
-        # The background picture is not editable for now. The value in the file is kept as it is.
-        self.vars.setdefault("background", tk.StringVar(master=self.top))
         self._build_preview(page, 2)
 
     def _color_row(self, page: tk.Frame, key: str, text: str, row: int) -> None:
@@ -281,7 +279,7 @@ class SettingsWindow:
         self.language_name.set(LANGUAGES[form["language"]])
         for key in ("cycle_minutes", "break_minutes", "notice_minutes",
                     "advisory_interval_minutes", "advisory_break_seconds",
-                    "idle_threshold_minutes", "text_color", "background_color", "background",
+                    "idle_threshold_minutes", "text_color", "background_color",
                     "advisory_message"):
             self.vars[key].set(str(form[key]))
         self.advisory_enabled.set(bool(form["advisory_enabled"]))

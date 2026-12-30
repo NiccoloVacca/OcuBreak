@@ -16,7 +16,6 @@ Piattaforme: **Windows 10 e 11**, e **Linux con X11**. macOS in una fase success
 - Python 3.11+, senza dipendenze Python esterne
 - **Tkinter** (incluso in Python) per widget, menu impostazioni, popup di notifica e overlay di blocco
 - **ctypes** per leggere l'inattività dall'estensione XScreenSaver di libX11 (nessuna libreria aggiuntiva)
-- **mpv** (opzionale) per sfondi immagine e video, incorporato nella finestra di blocco con `--wid`. Se assente, lo sfondo è un colore pieno
 - Configurazione in **TOML**, letta con `tomllib`. La scrittura usa un serializzatore minimale interno
 - Test con **pytest**; la logica dei timer è separata dalla UI e testata senza schermo
 
@@ -35,7 +34,6 @@ La logica dei timer, la configurazione e l'interfaccia sono indipendenti dal sis
 |---|---|---|
 | Tempo di inattività | `GetLastInputInfo` via ctypes | estensione XScreenSaver via ctypes (libXss), se disponibile; altrimenti il conteggio non si ferma |
 | Monitor | `EnumDisplayMonitors`, in pixel fisici (supporto DPI attivato all'avvio) | Xinerama, una finestra per schermo |
-| Sfondo video | mpv incorporato con `--wid` (handle della finestra), in arrivo | mpv incorporato con `--wid` (id della finestra X), in arrivo |
 | File di configurazione | `%APPDATA%\ocubreak\config.toml` | `~/.config/ocubreak/config.toml` |
 | Avvio automatico | script VBScript nella cartella Esplora Avvio dell'utente, che esegue `OcuBreak.exe` oppure `pythonw.exe -m ocubreak` | file `.desktop` in `~/.config/autostart/` |
 | Riapertura | voce "OcuBreak" nel menu Start; un secondo avvio contatta la copia attiva via 127.0.0.1 | un secondo avvio contatta la copia attiva via 127.0.0.1 |
@@ -71,7 +69,6 @@ Il menu impostazioni è una finestra con schede (tab). Ogni scheda raggruppa cam
 |---|---|---|
 | Colore testo del timer | selettore colore | bianco |
 | Colore sfondo | selettore colore | nero |
-| Immagine o video di sfondo | selezione file (immagine o video) | nessuno |
 | Adattamento | menu (riempi, adatta, affianca) | riempi |
 | Messaggio personalizzato | testo | "Fissa un punto distante per almeno 20 secondi" (solo per pausa consigliata) |
 
@@ -86,6 +83,7 @@ Il menu impostazioni è una finestra con schede (tab). Ogni scheda raggruppa cam
 | Campo | Tipo | Default |
 |---|---|---|
 | Rileva inattività | interruttore | Sì |
+| Lingua | menu a tendina: English, Italiano | English |
 | Soglia di inattività (minuti) | numero, attivo solo con "Rileva inattività" | 5 |
 | Avvia OcuBreak all'accesso alla sessione | interruttore | Sì (su Windows e Linux) |
 | Mostra il widget quando OcuBreak parte | interruttore | Sì |
@@ -214,7 +212,9 @@ Per il caso `20 s < d ≤ P`, la notifica di preavviso sostituisce quella consig
 - Finestra a schermo intero su **tutti i monitor** contemporaneamente, sempre in primo piano.
 - Impedisce l'uso del computer: intercetta mouse e tastiera (grab), ignora Alt+F4 e Esc.
 - Mostra il countdown, il tipo di pausa e il messaggio configurato.
-- Sfondo: colore, immagine o video in loop (muto).
+- Sfondo: colore scelto con il selettore colore, con anteprima. Non sono previsti sfondi immagine o video.
+- Messaggio: testo personalizzato della pausa consigliata, fino a 140 caratteri. Se vuoto, si usa il messaggio standard.
+- Consigli per gli occhi: durante ogni pausa compare un consiglio scelto a caso tra sei, mai lo stesso due volte di seguito. Cinque hanno una breve animazione GIF trasparente.
 - Alla fine del countdown l'overlay si chiude e i timer seguono le regole della sezione 5.
 
 ## 7. Avvio e persistenza

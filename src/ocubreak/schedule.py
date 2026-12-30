@@ -43,7 +43,6 @@ def overlay_spec(kind: BreakKind, cfg: Config, break_seconds: int, tip: Tip | No
         "seconds": break_seconds,
         "text_color": cfg.lock.text_color,
         "background_color": cfg.lock.background_color,
-        "background": cfg.lock.background,
         "language": lang,
         "tip_title": "",
         "tip_text": "",

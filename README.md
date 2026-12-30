@@ -15,30 +15,25 @@
 
 # OcuBreak
 
-A desktop app that reminds you to take regular breaks and, when needed, enforces them with a full-screen lock.
+**Regular breaks at the computer, enforced when you need them.**
 
-- **Mandatory break**: a full-screen lock on every monitor, with a countdown.
-- **Advisory break**: a short, periodic break (default: 20 seconds every 20 minutes) with a notification.
-- **Widget**: always-visible countdown to the next break.
-- **Postpone**: delay a mandatory break, within a limit that protects your health.
+Long hours in front of a screen tire your eyes, neck and posture, and a plain notification is easy to dismiss. OcuBreak shows a countdown to your next break and, when the time comes, covers every monitor with a full-screen break screen, so the break actually happens. You can always leave it early with an emergency key.
+
+<!-- Screenshot or GIF of a break goes here. -->
+
+## Features
+
+- **Mandatory break**: a full-screen screen on every monitor, with a countdown.
+- **Advisory break**: a short break every 20 minutes by default, with a notification and an eye-rest tip, some with a short animation.
+- **Heads-up**: a warning before the mandatory break, with the option to postpone or skip it within safe limits.
+- **Always-visible widget**: the time left to each break, with a menu.
+- **Presets**: from the Polish/German rule (5 minutes every 60) to a custom schedule.
+- **Languages**: English (default) and Italiano, switchable at any time.
+- **Idle detection**: timers pause when you stop using the keyboard and mouse, and you can turn this off.
+- **No runtime dependencies**: it uses only the Python standard library.
 
 > [!NOTE]
-> **Status: early release.** The supported platforms are **Windows 10/11** and **Linux with X11**. macOS support will come in a later release. The features described below are implemented, but still need testing: please report anything that does not work.
-
-## Requirements
-
-- Windows 10 or 11, or Linux with an X11 session (Wayland is not supported)
-- Python 3.11 or newer (not needed for the Windows executable)
-- Tkinter, usually packaged as `python3-tk`
-- `mpv` (optional), for image or video backgrounds
-
-On Debian or Ubuntu:
-
-```bash
-sudo apt install python3 python3-venv python3-tk libxss1 mpv
-```
-
-On Fedora, install `python3-tkinter` and `libXScrnSaver`. On Arch, install `tk` and `libxss`.
+> **Status: early release.** Supported platforms are **Windows 10/11** and **Linux with X11**. macOS support will come later. The features are implemented but still need testing: please report anything that does not work.
 
 ## Installation
 
@@ -46,7 +41,19 @@ On Fedora, install `python3-tkinter` and `libXScrnSaver`. On Arch, install `tk` 
 
 Download `OcuBreak.exe` from the [Releases page](https://github.com/niccolovacca/ocubreak/releases) and run it. Windows may show a SmartScreen warning because the file is not signed: click **More info**, then **Run anyway**.
 
-### From source (Windows and Linux)
+No Python installation is needed for the executable.
+
+### Linux and from source
+
+You need Python 3.11 or newer, with Tkinter. On Debian or Ubuntu:
+
+```bash
+sudo apt install python3 python3-venv python3-tk libxss1
+```
+
+On Fedora, install `python3-tkinter` and `libXScrnSaver`. On Arch, install `tk` and `libxss`. Wayland is not supported: use an X11 session.
+
+Then:
 
 ```bash
 git clone https://github.com/niccolovacca/ocubreak.git
@@ -54,40 +61,65 @@ cd ocubreak
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
+ocubreak
 ```
 
-## Running
+On Windows from source, use `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activate.ps1`, then `pip install -e .` and `ocubreak`.
 
-On Windows, open **OcuBreak** from the Start menu. On Linux, run `ocubreak` in a terminal after installing. If it is already running, opening it again shows the widget.
+## Quick start
 
-The widget has a ☰ button and a right-click menu with plain-language entries, such as "Start mandatory break now" and "Skip the next break".
+1. Start OcuBreak. The widget shows the time left to the next mandatory and advisory breaks.
+2. Use the ☰ button, or right-click the widget, to start a break now, skip the next one, or open the settings.
+3. Choose your language with the **English / Italiano** buttons under the timers.
+
+On Windows, OcuBreak is also in the Start menu. Opening it again while it is running brings the widget back.
+
+## Example
+
+With the default preset, OcuBreak lets you work for 60 minutes. Two minutes before the mandatory break you see a heads-up with the time left, and you can postpone it within the limits described below. When the break starts, every monitor shows the countdown, a short exercise such as "Finger focus" with its animation, and an emergency key hint. After five minutes the screens go back to normal and the timers restart.
+
+To change the schedule and the advisory message, use this in `config.toml`:
+
+```toml
+[mandatory]
+preset = "custom"
+cycle_minutes = 90
+break_minutes = 10
+
+[advisory]
+message = "Look out of the window and blink slowly."
+```
 
 ## Configuration
 
 Open **Settings** from the widget menu. Settings are saved in:
 
 ```
-~/.config/ocubreak/config.toml
+~/.config/ocubreak/config.toml          (Linux)
+%APPDATA%\ocubreak\config.toml          (Windows)
 ```
 
-Example:
+Full example:
 
 ```toml
+[interface]
+language = "en"                # "en" or "it"
+
 [mandatory]
-preset = "polonia_germania"  # polonia_germania | italia | 5_su_45 | 10_su_90 | custom
-cycle_minutes = 60           # used only with preset = "custom"
-break_minutes = 5            # used only with preset = "custom"
-notice_minutes = 2           # how early the heads-up notification appears
+preset = "polonia_germania"    # polonia_germania | italia | 5_su_45 | 10_su_90 | custom
+cycle_minutes = 60             # used only with preset = "custom"
+break_minutes = 5              # used only with preset = "custom"
+notice_minutes = 2             # how early the heads-up appears
 
 [advisory]
 enabled = true
 interval_minutes = 20
 break_seconds = 20
+message = ""                   # empty: the standard message, up to 140 characters
 
 [lock]
 text_color = "#FFFFFF"
 background_color = "#000000"
-background = ""              # path to an image or video
 
 [advanced]
 idle_detection = true          # false: the timers never pause for inactivity
@@ -97,11 +129,11 @@ show_widget_at_start = true    # false: start minimized to the taskbar
 
 ## How the timers work
 
-- With idle detection on (the default), timers count only while you are using the computer: after 5 minutes without keyboard or mouse input, they pause. Turn it off in Settings to count all the time, for example while watching a course.
+- With idle detection on (the default), timers count only while you are using the computer: after 5 minutes without keyboard or mouse input, they pause. Turn it off to count all the time, for example while watching a course.
 - A completed mandatory break resets both timers.
 - A completed advisory break resets only the advisory timer.
 - Timers are frozen during any break.
-- You can postpone a mandatory break, or skip it, until the continuous work time reaches **1.5 × the cycle length**. With the default Polish preset (5 minutes every 60), the longest possible stretch without a break is 90 minutes.
+- You can postpone a mandatory break, or skip it, until the continuous work time reaches **1.5 × the cycle length**. With the default preset (5 minutes every 60), the longest possible stretch without a break is 90 minutes.
 
 ```mermaid
 stateDiagram-v2
@@ -120,7 +152,7 @@ stateDiagram-v2
 
 ## Health notes
 
-The default preset is 5 minutes every 60 minutes, as reported for Poland and Germany. The "italia" preset (15 minutes every 2 hours) reflects the general rule for computer work in Italy, unless a collective agreement says otherwise. Please verify the rules that apply to you before relying on them.
+The default preset is 5 minutes every 60 minutes, as reported for Poland and Germany. The "15 min every 120" preset reflects the general rule for computer work in Italy, unless a collective agreement says otherwise. Please verify the rules that apply to you before relying on them.
 
 The advisory break of 20 seconds every 20 minutes is a widely used eye-care recommendation. It is a suggestion, not an obligation.
 
@@ -128,7 +160,7 @@ OcuBreak does not replace advice from a doctor or your occupational health physi
 
 ## Exiting a break
 
-During a break, you can end it early with the emergency key set in the settings. The default is **Ctrl+Alt+Shift+Q**. An early exit counts as a completed break.
+During a break, you can end it early with the emergency key. The default is **Ctrl+Alt+Shift+Q**. An early exit counts as a completed break. You can also press and hold the on-screen button for three seconds.
 
 The app must never block your computer permanently. If something goes wrong, you can always stop the process from another terminal, for example over SSH or on a virtual console (Ctrl+Alt+F3).
 
@@ -139,14 +171,20 @@ pip install -e ".[dev]"
 pytest
 ```
 
+The eye-rest animations are generated by `packaging/make_tip_animations.py`, which needs Pillow. The generated GIFs are in `src/ocubreak/assets/tips/`.
+
 ## Roadmap
 
-- [ ] Timer logic, with tests
-- [ ] Widget and menu
-- [ ] Full-screen lock on multiple monitors
-- [ ] Image and video backgrounds
-- [ ] Postpone and skip
-- [ ] Autostart
+- [x] Timer logic, with tests
+- [x] Widget and menu
+- [x] Full-screen break screen on multiple monitors
+- [x] Postpone and skip
+- [x] Autostart
+- [x] Italian and English interface
+- [x] Eye-rest tips with animations
+- [ ] Video backgrounds
+- [ ] More eye-rest animations
+- [ ] Configurable emergency key
 - [ ] macOS support
 
 ## Support

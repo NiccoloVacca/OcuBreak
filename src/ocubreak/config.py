@@ -49,7 +49,6 @@ class Advisory:
 class Lock:
     text_color: str = "#FFFFFF"
     background_color: str = "#000000"
-    background: str = ""
 
 
 @dataclass

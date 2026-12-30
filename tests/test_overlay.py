@@ -13,7 +13,6 @@ def test_spec_round_trips_through_json():
         "seconds": 300,
         "text_color": "#FFFFFF",
         "background_color": "#000000",
-        "background": "",
     }
     assert parse_spec(json.dumps(spec)) == OverlaySpec(**spec)
 
@@ -30,13 +29,11 @@ def test_advisory_spec_mentions_the_duration_in_the_message():
     assert "20 seconds" in spec["message"]
 
 
-def test_spec_takes_colors_and_background_from_the_config():
+def test_spec_takes_colors_from_the_config():
     cfg = config_mod.Config()
     cfg.lock.background_color = "#123456"
-    cfg.lock.background = "sfondo.png"
     spec = overlay_spec(BreakKind.MANDATORY, cfg, 60)
     assert spec["background_color"] == "#123456"
-    assert spec["background"] == "sfondo.png"
 
 
 def test_emergency_combo_is_never_pressed_outside_windows():

@@ -15,7 +15,6 @@ ocubreak = "ocubreak.__main__:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
-images = ["Pillow>=10"]  # full-screen backgrounds and animated tips; optional
 
 [tool.setuptools.packages.find]
 where = ["src"]

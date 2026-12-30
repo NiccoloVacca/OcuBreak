@@ -126,12 +126,6 @@ STRINGS: dict[str, dict[str, str]] = {
     "settings.advisory_on": {"en": "Advisory break on", "it": "Pausa consigliata attiva"},
     "settings.interval": {"en": "Interval (minutes)", "it": "Intervallo (minuti)"},
     "settings.advisory_break": {"en": "Break length (seconds)", "it": "Durata pausa (secondi)"},
-    "settings.background_image": {"en": "Background image", "it": "Immagine di sfondo"},
-    "settings.note_images": {
-        "en": "Images (PNG, JPEG, GIF) fill the screen without distortion. Video is not supported.",
-        "it": "Le immagini (PNG, JPEG, GIF) riempiono lo schermo senza deformarsi. I video non sono supportati.",
-    },
-    "settings.filter_images": {"en": "Images", "it": "Immagini"},
     "settings.advisory_message": {"en": "Custom message", "it": "Messaggio personalizzato"},
     "settings.note_advisory_message": {
         "en": "Leave empty to use the standard message. Up to 140 characters.",

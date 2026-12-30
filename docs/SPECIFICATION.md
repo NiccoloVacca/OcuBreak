@@ -16,7 +16,6 @@ Platforms: **Windows 10 and 11**, and **Linux with X11**. macOS comes in a later
 - Python 3.11+, with no external Python dependencies
 - **Tkinter** (included with Python) for the widget, the settings menu, notification popups, and the lock overlay
 - **ctypes** to read input idle time from the XScreenSaver extension of libX11 (no additional library)
-- **mpv** (optional) for image and video backgrounds, embedded in the lock window with `--wid`. If absent, the background is a solid color
 - Configuration in **TOML**, read with `tomllib`. Writing uses a small internal serializer
 - Tests with **pytest**. The timer logic is separate from the UI and tested without a screen
 
@@ -35,7 +34,6 @@ Timer logic, configuration, and the user interface are platform-neutral. Operati
 |---|---|---|
 | Input idle time | `GetLastInputInfo` via ctypes | XScreenSaver extension via ctypes (libXss), when available; otherwise the countdown never pauses |
 | Monitors | `EnumDisplayMonitors`, physical pixels (DPI awareness enabled at startup) | Xinerama, one window per screen |
-| Video background | mpv embedded with `--wid` (window handle), planned | mpv embedded with `--wid` (X window id), planned |
 | Configuration file | `%APPDATA%\ocubreak\config.toml` | `~/.config/ocubreak/config.toml` |
 | Autostart | VBScript in the per-user Startup folder, running `OcuBreak.exe` or `pythonw.exe -m ocubreak` | `.desktop` file in `~/.config/autostart/` |
 | Reopening | "OcuBreak" entry in the Start menu; a second launch contacts the running copy via 127.0.0.1 | a second launch contacts the running copy via 127.0.0.1 |
@@ -71,7 +69,6 @@ The settings menu is a window with tabs. Each tab groups related fields.
 |---|---|---|
 | Timer text color | color picker | white |
 | Background color | color picker | black |
-| Background image or video | file picker (image or video) | none |
 | Fit | menu (fill, fit, tile) | fill |
 | Custom message | text | "Look at a distant point for at least 20 seconds" (advisory breaks only) |
 
@@ -87,6 +84,7 @@ The settings menu is a window with tabs. Each tab groups related fields.
 |---|---|---|
 | Detect inactivity | toggle | Yes |
 | Idle threshold (minutes) | number, active only when "Detect inactivity" is on | 5 |
+| Language | drop-down: English, Italiano | English |
 | Start OcuBreak at session login | toggle | Yes (Windows and Linux) |
 | Show the widget when OcuBreak starts | toggle | Yes |
 
@@ -214,7 +212,9 @@ In the case `20 s < d ≤ P`, the notice replaces the advisory notification.
 - A full-screen window on **all monitors** at once, always on top.
 - Prevents use of the computer: it grabs the mouse and keyboard, and ignores Alt+F4 and Esc.
 - Shows the countdown, the break type, and the configured message.
-- Background: color, image, or looping video (muted).
+- Background: the color chosen with the color picker, with a live preview. Image and video backgrounds are not planned.
+- Message: custom text for the advisory break, up to 140 characters. If empty, the standard message is used.
+- Eye-rest tips: during each break a tip is shown, picked at random from six, never the same twice in a row. Five have a short animation (transparent GIF).
 - When the countdown ends, the overlay closes and the timers follow the rules in section 5.
 
 ## 7. Startup and persistence
