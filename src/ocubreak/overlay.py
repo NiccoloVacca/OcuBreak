@@ -48,10 +48,20 @@ def hold_fraction(pressed_since: float | None, now: float, hold_seconds: float =
     return min(1.0, max(0.0, (now - pressed_since) / hold_seconds))
 
 
+_linux_emergency = {"pressed": False}  # set by the key handler on Linux
+
+
+def _note_linux_key(event) -> None:
+    """Tk key handler: records Ctrl+Alt+Shift+Q while the overlay has the keyboard."""
+    ctrl, shift, alt = bool(event.state & 0x4), bool(event.state & 0x1), bool(event.state & 0x8)
+    if ctrl and shift and alt and str(event.keysym).lower() == "q":
+        _linux_emergency["pressed"] = True
+
+
 def emergency_combo_pressed() -> bool:
-    """True while Ctrl+Alt+Shift+Q is held. Windows only for now."""
+    """True while Ctrl+Alt+Shift+Q is held. Windows polls the keyboard; Linux listens to key events."""
     if not is_windows():
-        return False
+        return _linux_emergency["pressed"]
     import ctypes
 
     user32 = ctypes.windll.user32
@@ -69,7 +79,12 @@ def run(spec: OverlaySpec) -> int:
     root = tk.Tk()
     root.withdraw()
 
-    monitors = windows.monitors() if is_windows() else []
+    if is_windows():
+        monitors = windows.monitors()
+    else:
+        from .platforms import linux
+
+        monitors = linux.monitors()
     if not monitors:
         monitors = [windows.Monitor(0, 0, root.winfo_screenwidth(), root.winfo_screenheight())]
 
@@ -170,6 +185,9 @@ def run(spec: OverlaySpec) -> int:
             canvas.itemconfigure(countdown, text=text)
             win.lift()
         root.after(REFRESH_MS, refresh)
+
+    if not is_windows():
+        root.bind_all("<KeyPress>", _note_linux_key)  # the emergency combo, on Linux
 
     first = screens[0][0]
     first.focus_force()

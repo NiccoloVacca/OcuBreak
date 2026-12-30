@@ -199,14 +199,13 @@ class SettingsWindow:
                          "ma vuoi comunque fare le pause.", 1)
         self._spin(page, "idle_threshold_minutes", "Soglia di inattività (minuti)", 1, 60, 2)
 
-        self._label(page, "Avvia OcuBreak all'accesso a Windows", 3)
-        state = "normal" if is_windows() else "disabled"
+        self._label(page, "Avvia OcuBreak all'accesso alla sessione", 3)
         tk.Checkbutton(
             page, variable=self.autostart, bg=BG, fg=FG, selectcolor=PANEL,
-            activebackground=BG, activeforeground=FG, state=state,
+            activebackground=BG, activeforeground=FG,
         ).grid(row=3, column=1, sticky="w")
-        self._note(page, "Se attivo, OcuBreak parte da solo ogni volta che accedi a Windows. "
-                         "Se è disattivato, lo avvii tu dal menu Start.", 4)
+        self._note(page, "Se attivo, OcuBreak parte da solo ogni volta che accedi al computer. "
+                         "Se è disattivato, lo avvii tu dal menu Start o dal menu applicazioni.", 4)
 
         self._label(page, "Mostra il widget quando OcuBreak parte", 5)
         tk.Checkbutton(
@@ -216,8 +215,6 @@ class SettingsWindow:
         self._note(page, "Se attivo, il widget compare appena OcuBreak parte. Se è disattivato, "
                          "OcuBreak resta ridotto a icona nella barra delle applicazioni: "
                          "le pause funzionano comunque.", 6)
-        if not is_windows():
-            self._note(page, "L'avvio automatico è disponibile solo su Windows per ora.", 7)
 
     # ----- form values ---------------------------------------------------
 

@@ -46,8 +46,11 @@ def read_idle_seconds() -> float:
         from .platforms import windows
 
         return windows.idle_seconds()
-    # Linux/X11 idle detection is not implemented yet: the user is treated as active.
-    return 0.0
+    from .platforms import linux
+
+    idle = linux.idle_seconds()
+    # Without X11 idle time (no X11 session, or the library is missing) the user counts as active.
+    return 0.0 if idle is None else idle
 
 
 class App:
@@ -257,11 +260,13 @@ class App:
         self._settings_window = None
 
     def _autostart_enabled(self) -> bool:
-        if not is_windows():
-            return False
-        from .platforms import windows
+        if is_windows():
+            from .platforms import windows
 
-        return windows.autostart_enabled()
+            return windows.autostart_enabled()
+        from .platforms import linux
+
+        return linux.autostart_enabled()
 
     def _apply_settings(self, cfg: config_mod.Config, autostart: bool) -> None:
         config_mod.save(cfg)
@@ -272,6 +277,13 @@ class App:
                 windows.enable_autostart()
             else:
                 windows.disable_autostart()
+        else:
+            from .platforms import linux
+
+            if autostart:
+                linux.enable_autostart()
+            else:
+                linux.disable_autostart()
         self.cfg = cfg
         if self.timers.on_break or self._overlay is not None:
             self._timers_dirty = True  # rebuilt when the current break ends
