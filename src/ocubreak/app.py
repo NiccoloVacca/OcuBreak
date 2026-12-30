@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import queue
+import tempfile
+from pathlib import Path
 import threading
 import webbrowser
 import subprocess
@@ -47,6 +49,7 @@ MENU_START_ADVISORY = 5
 MENU_SKIP = 6
 MENU_REMIND = 7
 MENU_POWER = 9
+OVERLAY_LOG = Path(tempfile.gettempdir()) / "ocubreak-overlay.log"
 MENU_SOUNDS = 10
 MENU_SETTINGS = 11
 MENU_LANGUAGE = 12
@@ -100,6 +103,7 @@ class App:
         self._update: updates.Release | None = None  # a newer release found at start
         self._update_announced = False
         self._update_menu_index: int | None = None
+        self._overlay_log = None  # file receiving the break screen's error output
 
         self.root = tk.Tk()
         self.root.title("OcuBreak")
@@ -283,7 +287,9 @@ class App:
         seconds = self.timers.break_s if kind is BreakKind.MANDATORY else self.timers.advisory_break_s
         self._last_tip = choose_tip(self._last_tip)
         spec = overlay_spec(kind, self.cfg, int(seconds), tip=TIPS[self._last_tip])
-        self._overlay = subprocess.Popen([sys.executable, "-m", "ocubreak.overlay", json.dumps(spec)])
+        self._overlay_log = open(OVERLAY_LOG, "w", encoding="utf-8", errors="replace")
+        self._overlay = subprocess.Popen([sys.executable, "-m", "ocubreak.overlay", json.dumps(spec)],
+                                         stderr=self._overlay_log)
         play_sound("wave" if kind is BreakKind.MANDATORY else "breath", self.cfg.sounds.enabled)
         self.root.after(500, self._watch_overlay)
 
@@ -294,8 +300,30 @@ class App:
         if self._overlay.poll() is None:
             self.root.after(500, self._watch_overlay)
             return
+        code = self._overlay.returncode
         self._overlay = None
+        self._close_overlay_log()
+        if code != 0:
+            self._report_overlay_error(code)
         self._end_break()
+
+    def _close_overlay_log(self) -> None:
+        if self._overlay_log is not None:
+            self._overlay_log.close()
+            self._overlay_log = None
+
+    def _report_overlay_error(self, code: int) -> None:
+        """The break screen crashed: say so, with the last lines of its log, instead of hiding it."""
+        try:
+            lines = OVERLAY_LOG.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+        except OSError:
+            lines = []
+        details = "\n".join(lines[-12:]) or t("overlay.error_no_details")
+        messagebox.showerror(
+            "OcuBreak",
+            t("overlay.error", code=code, details=details, log=str(OVERLAY_LOG)),
+            parent=self.root,
+        )
 
     def _end_break(self) -> None:
         if self.timers.on_break:

@@ -192,6 +192,11 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": "When OcuBreak starts, it asks GitHub whether a newer version exists. Nothing is downloaded or installed, and the new version applies from the next start.",
         "it": "All'avvio, OcuBreak chiede a GitHub se esiste una versione più recente. Non scarica né installa nulla, e la modifica vale dal prossimo avvio.",
     },
+    "overlay.error": {
+        "en": "The break screen closed with an error (code {code}).\n\n{details}\n\nFull log: {log}",
+        "it": "La schermata di pausa si è chiusa con un errore (codice {code}).\n\n{details}\n\nLog completo: {log}",
+    },
+    "overlay.error_no_details": {"en": "(no details were written)", "it": "(nessun dettaglio scritto)"},
     "update.menu": {"en": "New version {version}: download", "it": "Nuova versione {version}: scarica"},
     "update.popup": {
         "en": "OcuBreak {version} is available. Open the download page?",
