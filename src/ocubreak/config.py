@@ -59,8 +59,14 @@ class Advanced:
 
 
 @dataclass
+class Sounds:
+    enabled: bool = True  # notice bubble, 5-second countdown, break start sounds
+
+
+@dataclass
 class Interface:
     language: str = "en"  # "en" or "it"
+    tutorial_done: bool = False  # the first-run guide has been closed once
 
 
 @dataclass
@@ -70,6 +76,7 @@ class Config:
     lock: Lock = field(default_factory=Lock)
     advanced: Advanced = field(default_factory=Advanced)
     interface: Interface = field(default_factory=Interface)
+    sounds: Sounds = field(default_factory=Sounds)
 
     def validate(self) -> None:
         if self.interface.language not in ("en", "it"):
@@ -125,6 +132,7 @@ def load(path: Path | None = None) -> Config:
         lock=_merge(Lock, raw.get("lock", {})),
         advanced=_merge(Advanced, raw.get("advanced", {})),
         interface=_merge(Interface, raw.get("interface", {})),
+        sounds=_merge(Sounds, raw.get("sounds", {})),
     )
     config.validate()
     return config
@@ -144,7 +152,7 @@ def _dump_value(value: Any) -> str:
 def dumps(config: Config) -> str:
     config.validate()
     lines: list[str] = []
-    for section_name in ("interface", "mandatory", "advisory", "lock", "advanced"):
+    for section_name in ("interface", "mandatory", "advisory", "lock", "advanced", "sounds"):
         section = getattr(config, section_name)
         lines.append(f"[{section_name}]")
         for f in fields(section):

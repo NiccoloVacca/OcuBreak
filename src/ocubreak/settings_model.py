@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from .config import MAX_MESSAGE_LENGTH, Advanced, Advisory, Config, ConfigError, Interface, Lock, Mandatory
+from .config import MAX_MESSAGE_LENGTH, Advanced, Advisory, Config, ConfigError, Interface, Lock, Mandatory, Sounds
 from .i18n import LANGUAGES, t
 from .presets import CUSTOM, PRESETS
 
@@ -52,6 +52,7 @@ def to_form(cfg: Config) -> dict:
         "show_widget_at_start": cfg.advanced.show_widget_at_start,
         "idle_detection": cfg.advanced.idle_detection,
         "language": cfg.interface.language,
+        "sounds_enabled": cfg.sounds.enabled,
     }
 
 
@@ -102,6 +103,7 @@ def from_form(form: dict) -> Config:
             idle_detection=bool(form["idle_detection"]),
         ),
         interface=Interface(language=str(form["language"])),
+        sounds=Sounds(enabled=bool(form["sounds_enabled"])),
     )
     cfg.validate()
     return cfg

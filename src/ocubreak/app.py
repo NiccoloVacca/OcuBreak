@@ -22,6 +22,8 @@ from .platforms import is_windows
 from .notifications import Action, PromptKind, PromptWindow, prompt_actions
 from .schedule import build_timers, overlay_spec
 from .settings_window import SettingsWindow
+from .sounds import play as play_sound
+from .tutorial import show_tutorial
 from .timers import MIN_SNOOZE_SECONDS, BreakKind, Event, ScheduleError, Timers
 from .tips import TIPS, choose_tip
 
@@ -90,6 +92,7 @@ class App:
         self._settings_window: SettingsWindow | None = None
         self._timers_dirty = False
         self._last_tip: int | None = None  # so the same tip is never shown twice in a row
+        self._countdown_done = False  # the 5-second sound plays once per mandatory break
 
         self.root = tk.Tk()
         self.root.title("OcuBreak")
@@ -272,6 +275,7 @@ class App:
         self._last_tip = choose_tip(self._last_tip)
         spec = overlay_spec(kind, self.cfg, int(seconds), tip=TIPS[self._last_tip])
         self._overlay = subprocess.Popen([sys.executable, "-m", "ocubreak.overlay", json.dumps(spec)])
+        play_sound("wave" if kind is BreakKind.MANDATORY else "breath", self.cfg.sounds.enabled)
         self.root.after(500, self._watch_overlay)
 
     def _watch_overlay(self) -> None:
@@ -355,6 +359,7 @@ class App:
         return linux.autostart_enabled()
 
     def _apply_settings(self, cfg: config_mod.Config, autostart: bool) -> None:
+        cfg.interface.tutorial_done = self.cfg.interface.tutorial_done  # saving settings must not replay the guide
         config_mod.save(cfg)
         if is_windows():
             from .platforms import windows
@@ -402,6 +407,7 @@ class App:
                     active = True  # detection off: time counts even when no input is seen
                 for event in self.timers.tick(1.0 if active else 0.0):
                     self._on_event(event)
+                self._check_countdown()
             self._refresh_widget()
         finally:
             self.root.after(TICK_MS, self._tick)
@@ -410,9 +416,20 @@ class App:
         if event is Event.MANDATORY_DUE:
             self._start_break(BreakKind.MANDATORY)
         elif event is Event.NOTICE_DUE:
+            play_sound("bubble", self.cfg.sounds.enabled)
             self._show_prompt(PromptKind.NOTICE)
         elif event is Event.ADVISORY_DUE:
+            play_sound("bubble", self.cfg.sounds.enabled)
             self._show_prompt(PromptKind.ADVISORY)
+
+    def _check_countdown(self) -> None:
+        """Play the alarm countdown once, when the mandatory break is 5 seconds away."""
+        t_ = self.timers
+        if t_.t_mandatory > 6:
+            self._countdown_done = False  # re-armed for the next cycle or after a postponement
+        if not self._countdown_done and not t_.on_break and t_.t_mandatory <= 5:
+            self._countdown_done = True
+            play_sound("countdown", self.cfg.sounds.enabled)
 
     # ----- notifications -------------------------------------------------
 
@@ -496,4 +513,13 @@ class App:
         self.menu.entryconfigure(MENU_REMIND, state="normal" if can_remind else "disabled")
 
     def run(self) -> None:
+        if not self.cfg.interface.tutorial_done:
+            self.root.after(400, self._show_tutorial)  # after the widget is on screen
         self.root.mainloop()
+
+    def _show_tutorial(self) -> None:
+        show_tutorial(self.root, self._tutorial_closed, on_language=self._set_language)
+
+    def _tutorial_closed(self) -> None:
+        self.cfg.interface.tutorial_done = True
+        config_mod.save(self.cfg)

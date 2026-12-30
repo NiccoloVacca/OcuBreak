@@ -20,7 +20,7 @@ dev = ["pytest>=7"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-ocubreak = ["assets/*", "assets/tips/*"]
+ocubreak = ["assets/*", "assets/tips/*", "assets/sounds/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

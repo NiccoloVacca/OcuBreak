@@ -247,3 +247,18 @@ Il preavviso dipende solo dal timer obbligatorio: scatta quando `T_M` arriva a `
 5. La notifica consigliata include anche "Salta la prossima pausa".
 
 Restano da verificare sul campo: il consumo di memoria del processo persistente e il comportamento del grab di tastiera su diversi window manager.
+
+## Suoni
+
+Con `[sounds] enabled = true` (predefinito) l'app riproduce:
+
+- una bolla morbida quando compare una notifica (preavviso o pausa consigliata);
+- un conto alla rovescia da sveglia di 5 secondi, una volta sola, quando la pausa obbligatoria è a 5 secondi;
+- un'onda quando inizia la pausa obbligatoria;
+- un soffio leggero quando inizia la pausa consigliata.
+
+I suoni sono file WAV generati da `packaging/make_sounds.py` (solo libreria standard) e inclusi nel pacchetto. Su Windows vengono riprodotti con `winsound`; su Linux con `paplay`, `pw-play` o `aplay`, se installato. Senza un lettore il suono è saltato senza errori. La voce che annuncia "pausa iniziata" non è inclusa.
+
+## Guida al primo avvio
+
+Alla prima apertura compare una finestra con nove pagine: benvenuto, widget, menu, pausa consigliata, pausa obbligatoria, rinvii e salti, uscita dalla pausa, impostazioni e suoni. Si chiude con Fine o con la X. Viene mostrata una sola volta: il flag `[interface] tutorial_done` resta salvato nel file di configurazione, e salvare le impostazioni non la riattiva.

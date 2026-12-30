@@ -32,6 +32,12 @@ Ore davanti allo schermo affaticano occhi, collo e postura, e un semplice avviso
   <img src="docs/images/advisory-notice-demo.gif" alt="Notifica della pausa consigliata" width="640">
 </p>
 
+## Download
+
+**[⬇ Scarica OcuBreak per Windows](https://github.com/niccolovacca/ocubreak/releases/latest/download/OcuBreak.exe)**: l'ultima versione, senza bisogno di Python.
+
+Windows può mostrare un avviso di SmartScreen perché il file non è ancora firmato: clicca **Ulteriori informazioni**, poi **Esegui comunque**. Su Linux, vedi [Installazione](#installazione).
+
 ## Funzionalità
 
 - **Pausa obbligatoria**: una schermata a tutto schermo su ogni monitor, con il conto alla rovescia.
@@ -41,6 +47,8 @@ Ore davanti allo schermo affaticano occhi, collo e postura, e un semplice avviso
 - **Preset**: dalla regola polacca e tedesca (5 minuti ogni 60) a un programma personalizzato.
 - **Lingue**: inglese (predefinito) e italiano, da cambiare in qualsiasi momento.
 - **Rilevamento dell'inattività**: i timer si fermano quando smetti di usare tastiera e mouse, e puoi disattivarlo.
+- **Suoni**: una bolla morbida per i preavvisi, un conto alla rovescia da sveglia 5 secondi prima della pausa obbligatoria e suoni delicati all'inizio delle pause. Si possono disattivare.
+- **Guida al primo avvio**: un breve giro tra widget, menu, pause e impostazioni, mostrato una sola volta.
 - **Nessuna dipendenza**: usa solo la libreria standard di Python.
 
 > [!NOTE]
@@ -142,6 +150,9 @@ background_color = "#000000"
 idle_detection = true          # false: i timer non si fermano mai per inattività
 idle_threshold_minutes = 5     # usato solo con idle_detection = true
 show_widget_at_start = true    # false: all'avvio resta ridotto a icona nella barra
+
+[sounds]
+enabled = true                 # false: nessun suono
 ```
 
 ## Come funzionano i timer
@@ -188,7 +199,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Le animazioni per riposare gli occhi sono generate da `packaging/make_tip_animations.py`, che richiede Pillow. I GIF generati sono in `src/ocubreak/assets/tips/`.
+Le animazioni per riposare gli occhi sono generate da `packaging/make_tip_animations.py`, che richiede Pillow. I GIF generati sono in `src/ocubreak/assets/tips/`. I suoni sono generati da `packaging/make_sounds.py`, che usa solo la libreria standard, e sono in `src/ocubreak/assets/sounds/`.
 
 ## Roadmap
 
