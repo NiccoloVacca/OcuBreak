@@ -67,22 +67,35 @@ def test_advisory_disabled_never_fires():
 # ----- conflict between advisory and mandatory ------------------------------
 
 
-def test_advisory_becomes_notice_when_mandatory_is_within_notice_window():
-    # Advisory due with 60 s left before the mandatory break (20 s < d <= P).
+def test_heads_up_fires_once_when_mandatory_timer_reaches_notice_point():
+    t = make()
+    events = run(t, CYCLE - NOTICE)
+    assert events.count(Event.NOTICE_DUE) == 1
+    assert Event.NOTICE_DUE not in run(t, NOTICE)  # no repeat within the same cycle
+
+
+def test_advisory_is_not_shown_within_the_notice_window():
+    # Advisory due with 60 s left before the mandatory break: the heads-up covers it.
     t = make(interval=CYCLE - 60)
     events = run(t, CYCLE - 60)
-    assert events == [Event.NOTICE_DUE]
+    assert Event.ADVISORY_DUE not in events
 
 
-def test_advisory_is_suppressed_when_mandatory_is_within_20_seconds():
-    # Advisory due with 10 s left before the mandatory break.
+def test_advisory_is_silent_when_mandatory_is_within_20_seconds():
+    # Advisory due with 10 s left: no advisory notice; the heads-up already came at P.
     t = make(interval=CYCLE - 10)
     events = run(t, CYCLE - 10)
-    assert events == []
+    assert events == [Event.NOTICE_DUE]
     assert Event.MANDATORY_DUE in run(t, 10)
 
 
-# ----- breaks and resets ----------------------------------------------------
+def test_heads_up_is_silent_when_the_break_is_less_than_20_seconds_away():
+    # Timers jump straight inside the 20 s window: no heads-up, the break starts.
+    t = make()
+    t.t_mandatory = 10.0
+    t.t_advisory = 0.0
+    events = run(t, 1)
+    assert Event.NOTICE_DUE not in events
 
 
 def test_mandatory_break_resets_both_timers():

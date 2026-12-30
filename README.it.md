@@ -140,7 +140,7 @@ stateDiagram-v2
     [*] --> Lavoro
     Lavoro --> Consigliata: timer consigliata = 0
     Consigliata --> Lavoro: fine pausa (azzera solo il timer consigliata)
-    Lavoro --> Preavviso: timer consigliata = 0 e pausa obbligatoria entro il preavviso
+    Lavoro --> Preavviso: timer obbligatoria raggiunge il preavviso
     Preavviso --> Lavoro: "Aspetta" o "Richiedimelo tra…"
     Preavviso --> Obbligatoria: timer obbligatoria = 0 o "Blocca ora"
     Lavoro --> Obbligatoria: timer obbligatoria = 0

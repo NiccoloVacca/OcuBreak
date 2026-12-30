@@ -164,11 +164,11 @@ Quando `T_A` raggiunge zero si valuta `d`:
 
 | Caso | Comportamento |
 |---|---|
-| `d ≤ 20 s` | La notifica consigliata non compare. La pausa obbligatoria parte subito dopo. |
-| `20 s < d ≤ P` | Compare una **notifica di preavviso** poco invasiva: "Pausa obbligatoria tra X minuti", con i pulsanti **Blocca ora**, **Aspetta**, **Richiedimelo tra…**, **Salta la prossima pausa**. |
+| `d ≤ 20 s` | Nessun preavviso e nessuna notifica consigliata. La pausa obbligatoria parte subito dopo. |
+| `20 s < d ≤ P` | Compare una volta, quando il timer obbligatorio raggiunge `P`, una **notifica di preavviso** poco invasiva: "Pausa obbligatoria tra X minuti", con i pulsanti **Blocca ora**, **Aspetta**, **Richiedimelo tra…**, **Salta la prossima pausa**. Nessuna notifica consigliata in questo intervallo. |
 | `d > P` | Compare la **notifica consigliata**, più visibile ma di dimensioni contenute, con i pulsanti **Blocca ora** (avvia la pausa consigliata da 20 s), **Salta la prossima pausa** (se il margine basta) e **Ignora**. |
 
-Per il caso `20 s < d ≤ P`, la notifica di preavviso sostituisce quella consigliata.
+Il preavviso dipende solo dal timer obbligatorio: scatta quando `T_M` arriva a `P`, una sola volta per ciclo, e si riarma dopo un rinvio. Il valore `P` è quello impostato nelle Impostazioni; la soglia dei 20 secondi è fissa.
 
 - **Blocca ora** nel preavviso: avvia subito la pausa obbligatoria. Al termine, entrambi i timer si azzerano.
 - **Aspetta**: chiude la notifica. Nessun effetto sui timer. La pausa obbligatoria partirà alla scadenza di `T_M`.

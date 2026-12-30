@@ -49,7 +49,7 @@ class Timers:
         self.t_mandatory: float = float(self.cycle_s)
         self.t_advisory: float = float(self.advisory_interval_s)
         self.continuous_s: float = 0.0
-        self.remind_in: float | None = None
+        self._notice_sent = False  # the heads-up for this mandatory break is out
         self.current_break: BreakKind | None = None
         self._mandatory_pending = False
 
@@ -91,13 +91,6 @@ class Timers:
         self.t_advisory -= seconds
         events: list[Event] = []
 
-        if self.remind_in is not None:
-            self.remind_in -= seconds
-            if self.remind_in <= 0:
-                self.remind_in = None
-                if self.t_mandatory > ADVISORY_SUPPRESS_SECONDS:
-                    events.append(Event.NOTICE_DUE)
-
         if self.t_mandatory <= 0:
             self.t_mandatory = 0.0
             if not self._mandatory_pending:
@@ -105,14 +98,17 @@ class Timers:
                 events.append(Event.MANDATORY_DUE)
             return events
 
+        # Heads-up: once, when the mandatory timer reaches P. It is re-armed by a postponement.
+        if not self._notice_sent and self.t_mandatory <= self.notice_s:
+            self._notice_sent = True
+            if self.t_mandatory > ADVISORY_SUPPRESS_SECONDS:
+                events.append(Event.NOTICE_DUE)
+
         if self.advisory_enabled and self.t_advisory <= 0:
             distance = self.t_mandatory  # d in the spec
             self.t_advisory = float(self.advisory_interval_s)
-            if distance <= ADVISORY_SUPPRESS_SECONDS:
-                pass  # suppressed: the mandatory break is about to start
-            elif distance <= self.notice_s:
-                events.append(Event.NOTICE_DUE)
-            else:
+            # Within P the heads-up replaces the advisory notice; within 20 s nothing is shown.
+            if distance > self.notice_s:
                 events.append(Event.ADVISORY_DUE)
         return events
 
@@ -138,7 +134,7 @@ class Timers:
         self.continuous_s = 0.0
         self.t_mandatory = float(self.cycle_s)
         self.t_advisory = float(self.advisory_interval_s)
-        self.remind_in = None
+        self._notice_sent = False
         self._mandatory_pending = False
 
     # ----- user choices on the notifications -----------------------------
@@ -159,7 +155,7 @@ class Timers:
                 f"{self.max_snooze_s():.0f} s"
             )
         self.t_mandatory += seconds
-        self.remind_in = seconds
+        self._notice_sent = False  # the heads-up returns when the timer reaches P again
 
     def skip_next(self) -> None:
         """Skip the next mandatory break: both timers restart from a full cycle."""
@@ -167,4 +163,4 @@ class Timers:
             raise ScheduleError("skipping would exceed the continuous-work cap")
         self.t_mandatory = float(self.cycle_s)
         self.t_advisory = float(self.advisory_interval_s)
-        self.remind_in = None
+        self._notice_sent = False

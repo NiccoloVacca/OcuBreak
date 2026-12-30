@@ -164,11 +164,11 @@ When `T_A` reaches zero, `d` is evaluated:
 
 | Case | Behavior |
 |---|---|
-| `d ≤ 20 s` | The advisory notification does not appear. The mandatory break starts right after. |
-| `20 s < d ≤ P` | A **notice** appears, a discreet notification: "Mandatory break in X minutes", with the buttons **Break now**, **Wait**, **Remind me in…**, **Skip the next break**. |
+| `d ≤ 20 s` | No heads-up and no advisory notification. The mandatory break starts right after. |
+| `20 s < d ≤ P` | A **notice** appears once, when the mandatory timer reaches `P`: a discreet notification, "Mandatory break in X minutes", with the buttons **Break now**, **Wait**, **Remind me in…**, **Skip the next break**. No advisory notification appears in this range. |
 | `d > P` | The **advisory notification** appears, more visible but compact, with the buttons **Break now** (starts the 20-second advisory break), **Skip the next break** (if the margin allows it), and **Ignore**. |
 
-In the case `20 s < d ≤ P`, the notice replaces the advisory notification.
+The heads-up depends only on the mandatory timer: it fires when `T_M` reaches `P`, once per cycle, and is re-armed after a postponement. `P` is the value set in Settings; the 20-second threshold is fixed.
 
 - **Break now** in the notice: starts the mandatory break immediately. At its end, both timers reset.
 - **Wait**: closes the notification. No effect on the timers. The mandatory break starts when `T_M` reaches zero.

@@ -140,7 +140,7 @@ stateDiagram-v2
     [*] --> Working
     Working --> Advisory: advisory timer = 0 (mandatory break far away)
     Advisory --> Working: break ends (advisory timer reset)
-    Working --> Notice: advisory timer = 0 and mandatory break within the notice time
+    Working --> Notice: mandatory timer reaches the notice time
     Notice --> Working: "Wait" or "Remind me in…"
     Notice --> Mandatory: mandatory timer = 0 or "Break now"
     Working --> Mandatory: mandatory timer = 0
