@@ -120,13 +120,33 @@ STRINGS: dict[str, dict[str, str]] = {
     "settings.break": {"en": "Break length (minutes)", "it": "Durata pausa (minuti)"},
     "settings.notice": {"en": "Heads-up (minutes)", "it": "Preavviso (minuti)"},
     "settings.note_custom": {
-        "en": "Cycle and break lengths can be changed only with the Custom preset. Changing the times restarts the cycle.",
-        "it": "Cicli e pause si modificano solo con il preset Personalizzato. Le modifiche ai tempi ripartono dal nuovo ciclo.",
+        "en": "Cycle = work time between two mandatory breaks. Break = how long the screen is covered. "
+              "A preset sets both: choose Custom to change them. Changing the times restarts the cycle.",
+        "it": "Ciclo = tempo di lavoro tra due pause obbligatorie. Pausa = quanto dura lo schermo coperto. "
+              "Un preset imposta entrambi: scegli Personalizzato per modificarli. Cambiare i tempi riavvia il ciclo.",
+    },
+    "settings.note_notice": {
+        "en": "Heads-up = a small warning this many minutes before the mandatory break, with Break now, Wait, "
+              "Remind me in… and Skip. If the break is less than 20 seconds away, no heads-up appears.",
+        "it": "Preavviso = un piccolo avviso questi minuti prima della pausa obbligatoria, con Blocca ora, Aspetta, "
+              "Richiedimelo tra… e Salta. Se la pausa è tra meno di 20 secondi, nessun preavviso.",
     },
     "settings.advisory_on": {"en": "Advisory break on", "it": "Pausa consigliata attiva"},
     "settings.interval": {"en": "Interval (minutes)", "it": "Intervallo (minuti)"},
     "settings.advisory_break": {"en": "Break length (seconds)", "it": "Durata pausa (secondi)"},
     "settings.advisory_message": {"en": "Custom message", "it": "Messaggio personalizzato"},
+    "settings.note_advisory": {
+        "en": "A short break reminder, such as looking far away for 20 seconds. A notification appears; "
+              "press Break now to start it, Ignore to skip this one.",
+        "it": "Un promemoria per una breve pausa, per esempio guardare lontano per 20 secondi. Compare una notifica: "
+              "premi Blocca ora per iniziarla, Ignora per saltare questa.",
+    },
+    "settings.note_lock": {
+        "en": "Colours of the full-screen break. Click a square to choose a colour, or type a hex code such as #FFFFFF. "
+              "The preview shows the result.",
+        "it": "Colori della pausa a schermo intero. Clicca un riquadro per scegliere un colore, oppure scrivi un codice "
+              "esadecimale come #FFFFFF. L'anteprima mostra il risultato.",
+    },
     "settings.note_advisory_message": {
         "en": "Leave empty to use the standard message. Up to 140 characters.",
         "it": "Lascia vuoto per il messaggio standard. Massimo 140 caratteri.",
@@ -137,33 +157,38 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "settings.emergency": {"en": "Emergency exit from the break", "it": "Uscita d'emergenza dalla pausa"},
     "settings.note_shortcut": {
-        "en": "The shortcut is fixed for now. It will be editable in a later version.",
-        "it": "Per ora la scorciatoia è fissa. Sarà modificabile in una prossima versione.",
+        "en": "Ends a break early, and it counts as completed. The break screen also has a button to hold for 3 seconds. "
+              "The shortcut is fixed for now; it will be editable in a later version.",
+        "it": "Termina una pausa in anticipo, e conta come completata. La schermata di pausa ha anche un pulsante da tenere "
+              "premuto per 3 secondi. La scorciatoia è fissa per ora; sarà modificabile in una versione successiva.",
     },
     "settings.detect": {"en": "Detect inactivity", "it": "Rileva inattività"},
     "settings.note_detect": {
-        "en": "When on, the countdown stops while you do not use the mouse or keyboard. "
+        "en": "When on, the countdown pauses after the inactivity threshold below with no mouse or keyboard use. "
               "When off, the countdown never stops: useful if you are following a course but still want the breaks.",
-        "it": "Se attivo, il conteggio si ferma quando non usi mouse né tastiera. "
+        "it": "Se attivo, il conteggio si ferma quando non usi mouse né tastiera per la soglia qui sotto. "
               "Se lo disattivi, il conteggio non si ferma mai: utile se guardi un corso ma vuoi comunque fare le pause.",
     },
     "settings.idle_threshold": {"en": "Inactivity threshold (minutes)", "it": "Soglia di inattività (minuti)"},
     "settings.autostart": {"en": "Start OcuBreak when you sign in", "it": "Avvia OcuBreak all'accesso alla sessione"},
     "settings.note_autostart": {
-        "en": "When on, OcuBreak starts by itself each time you sign in. "
+        "en": "When on, OcuBreak starts by itself each time you sign in to Windows or Linux. "
               "When off, start it yourself from the Start menu or the applications menu.",
-        "it": "Se attivo, OcuBreak parte da solo ogni volta che accedi al computer. "
+        "it": "Se attivo, OcuBreak parte da solo ogni volta che accedi a Windows o Linux. "
               "Se è disattivato, lo avvii tu dal menu Start o dal menu applicazioni.",
     },
     "settings.show_widget": {"en": "Show the widget when OcuBreak starts", "it": "Mostra il widget quando OcuBreak parte"},
     "settings.note_show": {
-        "en": "When on, the widget appears as soon as OcuBreak starts. "
-              "When off, OcuBreak stays minimized in the taskbar: the breaks still work.",
-        "it": "Se attivo, il widget compare appena OcuBreak parte. Se è disattivato, "
-              "OcuBreak resta ridotto a icona nella barra delle applicazioni: le pause funzionano comunque.",
+        "en": "When on, the widget appears as soon as OcuBreak starts. When off, OcuBreak starts minimized in the taskbar; "
+              "the breaks still work. Starting OcuBreak again always brings the widget back.",
+        "it": "Se attivo, il widget compare appena OcuBreak parte. Se è disattivato, OcuBreak parte ridotto a icona "
+              "nella barra; le pause funzionano comunque. Riavviarlo mostra sempre di nuovo il widget.",
     },
     "settings.language": {"en": "Language", "it": "Lingua"},
-    "settings.note_language": {"en": "Applied when you save.", "it": "Si applica al salvataggio."},
+    "settings.note_language": {
+        "en": "Applied when you save. You can also switch language from the widget.",
+        "it": "Si applica al salvataggio. Puoi cambiare lingua anche dal widget.",
+    },
     # eye-rest tips shown during breaks
     "tip.far.title": {"en": "Look into the distance", "it": "Guarda lontano"},
     "tip.far.text": {"en": "Focus on something at least 6 metres away for 20 seconds.", "it": "Fissa un punto distante almeno 6 metri per 20 secondi."},

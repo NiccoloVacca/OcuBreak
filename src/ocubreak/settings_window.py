@@ -189,6 +189,7 @@ class SettingsWindow:
         self._spin(page, "break_minutes", t("settings.break"), 1, 1440, 2)
         self._spin(page, "notice_minutes", t("settings.notice"), 1, 10, 3)
         self._note(page, t("settings.note_custom"), 4)
+        self._note(page, t("settings.note_notice"), 5)
 
     def _build_advisory(self, page: tk.Frame) -> None:
         self._label(page, t("settings.advisory_on"), 0)
@@ -201,11 +202,13 @@ class SettingsWindow:
         tk.Entry(page, textvariable=message_var, width=40, bg=PANEL, fg=FG,
                  insertbackground=FG, highlightthickness=0, bd=0).grid(row=3, column=1, sticky="w")
         self._note(page, t("settings.note_advisory_message"), 4)
+        self._note(page, t("settings.note_advisory"), 5)
 
     def _build_lock(self, page: tk.Frame) -> None:
         self._color_row(page, "text_color", t("label.text_color"), 0)
         self._color_row(page, "background_color", t("label.background_color"), 1)
         self._build_preview(page, 2)
+        self._note(page, t("settings.note_lock"), 3)
 
     def _color_row(self, page: tk.Frame, key: str, text: str, row: int) -> None:
         self._label(page, text, row)
