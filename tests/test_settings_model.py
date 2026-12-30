@@ -21,7 +21,7 @@ def test_default_config_round_trips():
 def test_non_numeric_value_is_rejected_with_a_message():
     form = to_form(Config())
     form["cycle_minutes"] = "sessanta"
-    with pytest.raises(ConfigError, match="Durata ciclo"):
+    with pytest.raises(ConfigError, match="Cycle length"):
         from_form(form)
 
 

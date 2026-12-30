@@ -1,0 +1,230 @@
+"""Interface languages. English is the default; Italian is also available.
+
+Every visible text is looked up by a key with t(). The language is set once at
+startup from the configuration, and again whenever the user switches it.
+"""
+
+from __future__ import annotations
+
+import re
+
+LANGUAGES = {"en": "English", "it": "Italiano"}
+DEFAULT_LANGUAGE = "en"
+
+_current = DEFAULT_LANGUAGE
+
+STRINGS: dict[str, dict[str, str]] = {
+    # common
+    "common.cancel": {"en": "Cancel", "it": "Annulla"},
+    "common.confirm": {"en": "Confirm", "it": "Conferma"},
+    "common.save": {"en": "Save", "it": "Salva"},
+    "common.reset": {"en": "Reset", "it": "Ripristina"},
+    "common.browse": {"en": "Browse…", "it": "Sfoglia…"},
+    "common.remove": {"en": "Remove", "it": "Rimuovi"},
+    "common.choose": {"en": "Choose…", "it": "Scegli…"},
+
+    # widget
+    "widget.mandatory": {"en": "Mandatory", "it": "Obbligatoria"},
+    "widget.advisory": {"en": "Advisory", "it": "Consigliata"},
+    "widget.on_break": {"en": "On break", "it": "In pausa"},
+
+    # menu
+    "menu.status": {"en": "Status: {status}", "it": "Stato: {status}"},
+    "status.active": {"en": "active", "it": "attivo"},
+    "status.off": {"en": "off", "it": "disattivato"},
+    "status.on_break": {"en": "on break", "it": "in pausa"},
+    "menu.mandatory_in": {"en": "Mandatory break in: {time}", "it": "Pausa obbligatoria tra: {time}"},
+    "menu.advisory_in": {"en": "Advisory break in: {time}", "it": "Pausa consigliata tra: {time}"},
+    "menu.start_mandatory": {"en": "Start mandatory break now", "it": "Avvia pausa obbligatoria ora"},
+    "menu.start_advisory": {"en": "Start advisory break now", "it": "Avvia pausa consigliata ora"},
+    "menu.turn_off": {"en": "Turn off", "it": "Spegni"},
+    "menu.turn_on": {"en": "Turn on", "it": "Riattiva"},
+    "menu.settings": {"en": "Settings…", "it": "Impostazioni…"},
+    "menu.language": {"en": "Language", "it": "Lingua"},
+    "menu.minimize": {"en": "Minimize", "it": "Riduci a icona"},
+    "menu.quit": {"en": "Quit", "it": "Esci"},
+
+    # buttons in the menu and in the notices
+    "action.break_now": {"en": "Break now", "it": "Blocca ora"},
+    "action.wait": {"en": "Wait", "it": "Aspetta"},
+    "action.remind": {"en": "Remind me in…", "it": "Richiedimelo tra…"},
+    "action.skip": {"en": "Skip the next break", "it": "Salta la prossima pausa"},
+    "action.ignore": {"en": "Ignore", "it": "Ignora"},
+
+    # notices
+    "prompt.notice": {"en": "Mandatory break in {time}", "it": "Pausa obbligatoria tra {time}"},
+    "prompt.advisory": {
+        "en": "Time to look at a distant point for {seconds} seconds",
+        "it": "Tempo di fissare un punto distante per {seconds} secondi",
+    },
+
+    # messages
+    "msg.no_postpone": {"en": "No postponement is available right now.", "it": "Non ci sono rinvii disponibili."},
+    "msg.settings_after_break": {
+        "en": "The new times will apply at the end of the current break.",
+        "it": "I nuovi tempi si applicheranno alla fine della pausa in corso.",
+    },
+    "msg.minutes_question": {"en": "How many minutes? (1 to {max})", "it": "Quanti minuti? (da 1 a {max})"},
+    "msg.invalid_preset": {"en": "Invalid preset: {value}", "it": "Preset non valido: {value}"},
+    "msg.whole_number": {"en": "{label}: enter a whole number", "it": "{label}: inserisci un numero intero"},
+    "msg.color": {
+        "en": "{label}: use the #RRGGBB format, for example #0E3B43",
+        "it": "{label}: usa il formato #RRGGBB, per esempio #0E3B43",
+    },
+    "msg.invalid_language": {"en": "Invalid language: {value}", "it": "Lingua non valida: {value}"},
+
+    # labels used in the messages above
+    "label.cycle": {"en": "Cycle length", "it": "Durata ciclo"},
+    "label.break": {"en": "Break length", "it": "Durata pausa"},
+    "label.notice": {"en": "Heads-up", "it": "Preavviso"},
+    "label.advisory_interval": {"en": "Advisory interval", "it": "Intervallo consigliata"},
+    "label.advisory_break": {"en": "Advisory break length", "it": "Durata consigliata"},
+    "label.text_color": {"en": "Text colour", "it": "Colore testo"},
+    "label.background_color": {"en": "Background colour", "it": "Colore sfondo"},
+    "label.idle": {"en": "Inactivity threshold", "it": "Soglia di inattività"},
+
+    # timer engine messages, translated where they are shown
+    "timer.break_running": {"en": "A break is already running.", "it": "C'è già una pausa in corso."},
+    "timer.no_break_running": {"en": "No break is running.", "it": "Nessuna pausa è in corso."},
+    "timer.postpone_during_break": {"en": "You cannot postpone during a break.", "it": "Non puoi rinviare durante una pausa."},
+    "timer.already_due": {"en": "The mandatory break is already due.", "it": "La pausa obbligatoria è già prevista."},
+    "timer.postpone_range": {
+        "en": "The postponement must be between {low} and {high} seconds.",
+        "it": "Il rinvio deve essere tra {low} e {high} secondi.",
+    },
+    "timer.skip_cap": {
+        "en": "Skipping would exceed the continuous-work limit.",
+        "it": "Saltare la pausa supererebbe il limite di lavoro continuo.",
+    },
+
+    # break overlay
+    "overlay.mandatory_title": {"en": "Mandatory break", "it": "Pausa obbligatoria"},
+    "overlay.advisory_title": {"en": "Advisory break", "it": "Pausa consigliata"},
+    "overlay.mandatory_message": {"en": "Stand up, move, and look far away.", "it": "Alzati, muoviti e guarda lontano."},
+    "overlay.advisory_message": {
+        "en": "Look at a distant point for at least {seconds} seconds.",
+        "it": "Fissa un punto distante per almeno {seconds} secondi.",
+    },
+    "overlay.exit_hint": {"en": "Ctrl+Alt+Shift+Q to exit", "it": "Ctrl+Alt+Shift+Q per uscire"},
+    "overlay.hold_hint": {"en": "Hold for 3 seconds to exit", "it": "Tieni premuto 3 secondi per uscire"},
+
+    # settings window
+    "settings.title": {"en": "OcuBreak – Settings", "it": "OcuBreak – Impostazioni"},
+    "tab.mandatory": {"en": "Mandatory break", "it": "Pausa obbligatoria"},
+    "tab.advisory": {"en": "Advisory break", "it": "Pausa consigliata"},
+    "tab.lock": {"en": "Break screen", "it": "Aspetto blocco"},
+    "tab.shortcuts": {"en": "Shortcuts", "it": "Scorciatoie"},
+    "tab.advanced": {"en": "Advanced", "it": "Avanzate"},
+    "settings.preset": {"en": "Preset", "it": "Preset"},
+    "settings.cycle": {"en": "Cycle length (minutes)", "it": "Durata ciclo (minuti)"},
+    "settings.break": {"en": "Break length (minutes)", "it": "Durata pausa (minuti)"},
+    "settings.notice": {"en": "Heads-up (minutes)", "it": "Preavviso (minuti)"},
+    "settings.note_custom": {
+        "en": "Cycle and break lengths can be changed only with the Custom preset. Changing the times restarts the cycle.",
+        "it": "Cicli e pause si modificano solo con il preset Personalizzato. Le modifiche ai tempi ripartono dal nuovo ciclo.",
+    },
+    "settings.advisory_on": {"en": "Advisory break on", "it": "Pausa consigliata attiva"},
+    "settings.interval": {"en": "Interval (minutes)", "it": "Intervallo (minuti)"},
+    "settings.advisory_break": {"en": "Break length (seconds)", "it": "Durata pausa (secondi)"},
+    "settings.background_image": {"en": "Background image", "it": "Immagine di sfondo"},
+    "settings.note_images": {
+        "en": "Images (PNG, JPEG, GIF) fill the screen without distortion. Video is not supported.",
+        "it": "Le immagini (PNG, JPEG, GIF) riempiono lo schermo senza deformarsi. I video non sono supportati.",
+    },
+    "settings.filter_images": {"en": "Images", "it": "Immagini"},
+    "settings.advisory_message": {"en": "Custom message", "it": "Messaggio personalizzato"},
+    "settings.note_advisory_message": {
+        "en": "Leave empty to use the standard message. Up to 140 characters.",
+        "it": "Lascia vuoto per il messaggio standard. Massimo 140 caratteri.",
+    },
+    "msg.message_too_long": {
+        "en": "The custom message can be at most {max} characters.",
+        "it": "Il messaggio personalizzato può avere al massimo {max} caratteri.",
+    },
+    "settings.emergency": {"en": "Emergency exit from the break", "it": "Uscita d'emergenza dalla pausa"},
+    "settings.note_shortcut": {
+        "en": "The shortcut is fixed for now. It will be editable in a later version.",
+        "it": "Per ora la scorciatoia è fissa. Sarà modificabile in una prossima versione.",
+    },
+    "settings.detect": {"en": "Detect inactivity", "it": "Rileva inattività"},
+    "settings.note_detect": {
+        "en": "When on, the countdown stops while you do not use the mouse or keyboard. "
+              "When off, the countdown never stops: useful if you are following a course but still want the breaks.",
+        "it": "Se attivo, il conteggio si ferma quando non usi mouse né tastiera. "
+              "Se lo disattivi, il conteggio non si ferma mai: utile se guardi un corso ma vuoi comunque fare le pause.",
+    },
+    "settings.idle_threshold": {"en": "Inactivity threshold (minutes)", "it": "Soglia di inattività (minuti)"},
+    "settings.autostart": {"en": "Start OcuBreak when you sign in", "it": "Avvia OcuBreak all'accesso alla sessione"},
+    "settings.note_autostart": {
+        "en": "When on, OcuBreak starts by itself each time you sign in. "
+              "When off, start it yourself from the Start menu or the applications menu.",
+        "it": "Se attivo, OcuBreak parte da solo ogni volta che accedi al computer. "
+              "Se è disattivato, lo avvii tu dal menu Start o dal menu applicazioni.",
+    },
+    "settings.show_widget": {"en": "Show the widget when OcuBreak starts", "it": "Mostra il widget quando OcuBreak parte"},
+    "settings.note_show": {
+        "en": "When on, the widget appears as soon as OcuBreak starts. "
+              "When off, OcuBreak stays minimized in the taskbar: the breaks still work.",
+        "it": "Se attivo, il widget compare appena OcuBreak parte. Se è disattivato, "
+              "OcuBreak resta ridotto a icona nella barra delle applicazioni: le pause funzionano comunque.",
+    },
+    "settings.language": {"en": "Language", "it": "Lingua"},
+    "settings.note_language": {"en": "Applied when you save.", "it": "Si applica al salvataggio."},
+    # eye-rest tips shown during breaks
+    "tip.far.title": {"en": "Look into the distance", "it": "Guarda lontano"},
+    "tip.far.text": {"en": "Focus on something at least 6 metres away for 20 seconds.", "it": "Fissa un punto distante almeno 6 metri per 20 secondi."},
+    "tip.finger.title": {"en": "Finger focus", "it": "Metti a fuoco il dito"},
+    "tip.finger.text": {"en": "Hold a finger at arm's length, bring it slowly towards your nose until it blurs, then move it away. Repeat 5 times.", "it": "Tieni un dito a un braccio di distanza, avvicinalo lentamente al naso finché non si sfoca, poi allontanalo. Ripeti 5 volte."},
+    "tip.blink.title": {"en": "Blink slowly", "it": "Sbatti le palpebre lentamente"},
+    "tip.blink.text": {"en": "Close your eyes for a second, then open them. Repeat 10 times.", "it": "Chiudi gli occhi per un secondo, poi riaprili. Ripeti 10 volte."},
+    "tip.eight.title": {"en": "Trace an eight", "it": "Disegna un 8 con lo sguardo"},
+    "tip.eight.text": {"en": "Follow an imaginary figure eight lying on its side, slowly, with your head still.", "it": "Segui con lo sguardo un 8 immaginario steso di lato, lentamente, con la testa ferma."},
+    "tip.sides.title": {"en": "Look side to side", "it": "Guarda a destra e a sinistra"},
+    "tip.sides.text": {"en": "Move only your eyes between two points on the sides, without turning your head.", "it": "Muovi solo gli occhi tra due punti ai lati, senza girare la testa."},
+    "tip.palm.title": {"en": "Palming", "it": "Palmi caldi"},
+    "tip.palm.text": {"en": "Rub your palms together to warm them, cup them over your closed eyes and breathe slowly for 30 seconds.", "it": "Sfrega i palmi per scaldarli, appoggiali sugli occhi chiusi e respira lentamente per 30 secondi."},
+    "preset.custom": {"en": "Custom", "it": "Personalizzato"},
+}
+
+
+def set_language(code: str) -> None:
+    """Choose the language. Unknown codes fall back to English."""
+    global _current
+    _current = code if code in LANGUAGES else DEFAULT_LANGUAGE
+
+
+def language() -> str:
+    return _current
+
+
+def t_in(code: str, key: str, **values) -> str:
+    """The text for a key in a given language, with {placeholders} filled in."""
+    entry = STRINGS.get(key)
+    if entry is None:
+        return key  # visible in the UI, so a missing key is easy to spot
+    text = entry.get(code) or entry[DEFAULT_LANGUAGE]
+    return text.format(**values) if values else text
+
+
+def t(key: str, **values) -> str:
+    """The text for a key in the current language."""
+    return t_in(_current, key, **values)
+
+
+_POSTPONE_RANGE = re.compile(r"postpone must be between (\d+) s and (\d+) s")
+_TIMER_MESSAGES = {
+    "a break is already running": "timer.break_running",
+    "no break is running": "timer.no_break_running",
+    "cannot postpone during a break": "timer.postpone_during_break",
+    "the mandatory break is already due": "timer.already_due",
+    "skipping would exceed the continuous-work cap": "timer.skip_cap",
+}
+
+
+def translate_timer_error(message: str) -> str:
+    """Show a timer engine error in the current language."""
+    match = _POSTPONE_RANGE.search(message)
+    if match:
+        return t("timer.postpone_range", low=match.group(1), high=match.group(2))
+    key = _TIMER_MESSAGES.get(message)
+    return t(key) if key else message

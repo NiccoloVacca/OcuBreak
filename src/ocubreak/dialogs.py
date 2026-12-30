@@ -17,6 +17,8 @@ def ask_minutes(parent, title: str, question: str, maximum: int, default: int = 
     """Ask for a number of minutes with a slider. Returns None if cancelled."""
     import tkinter as tk
 
+    from .i18n import t
+
     dialog = tk.Toplevel(parent)
     dialog.title(title)
     dialog.configure(bg=BG, padx=18, pady=14)
@@ -61,12 +63,12 @@ def ask_minutes(parent, title: str, question: str, maximum: int, default: int = 
     buttons = tk.Frame(dialog, bg=BG)
     buttons.pack(fill="x", pady=(14, 0))
     tk.Button(
-        buttons, text="Annulla", command=cancel,
+        buttons, text=t("common.cancel"), command=cancel,
         bg=BG, fg=FG, activebackground=BG, activeforeground=ACCENT,
         bd=0, font=("Segoe UI", 10), cursor="hand2",
     ).pack(side="right")
     tk.Button(
-        buttons, text="Conferma", command=confirm,
+        buttons, text=t("common.confirm"), command=confirm,
         bg=ACCENT, fg=BG, activebackground=ACCENT, activeforeground=BG,
         bd=0, padx=14, pady=4, font=("Segoe UI", 10, "bold"), cursor="hand2",
     ).pack(side="right", padx=(0, 12))

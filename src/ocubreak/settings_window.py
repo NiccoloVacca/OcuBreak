@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import re
 import tkinter as tk
-from tkinter import colorchooser, filedialog, messagebox
+from tkinter import colorchooser, messagebox
 from typing import Callable
 
 from .config import Config, ConfigError
-from .platforms import is_windows
+from .i18n import LANGUAGES, language, t
 from .presets import CUSTOM
-from .settings_model import PRESET_LABELS, PRESET_ORDER, from_form, key_for_label, to_form
+from .settings_model import PRESET_ORDER, from_form, key_for_label, language_for_name, preset_label, to_form
 
 BG = "#0E3B43"
 PANEL = "#1B5E66"
@@ -17,8 +18,9 @@ FG = "#F0FDFA"
 ACCENT = "#5EEAD4"
 MUTED = "#8FB8BC"
 
-TABS = ["Pausa obbligatoria", "Pausa consigliata", "Aspetto blocco", "Scorciatoie", "Avanzate"]
-IMAGE_TYPES = [("Immagini PNG o GIF", "*.png *.gif")]
+HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+TAB_KEYS = ["tab.mandatory", "tab.advisory", "tab.lock", "tab.shortcuts", "tab.advanced"]
 
 
 class SettingsWindow:
@@ -29,30 +31,37 @@ class SettingsWindow:
         autostart_on: bool,
         on_save: Callable[[Config, bool], None],
         on_closed: Callable[[], None],
+        on_language_preview: Callable[[str], None],
     ) -> None:
         self.on_save = on_save
         self.on_closed = on_closed
+        self.on_language_preview = on_language_preview
+        self.saved_language = cfg.interface.language  # restored if the window is cancelled
+        self._saved = False
 
         self.top = tk.Toplevel(root)
-        self.top.title("OcuBreak – Impostazioni")
         self.top.configure(bg=BG)
         self.top.resizable(False, False)
         self.top.transient(root)
         self.top.protocol("WM_DELETE_WINDOW", self.close)
 
-        self.vars: dict[str, tk.Variable] = {}
         self.preset_label = tk.StringVar(master=self.top)
+        self.language_name = tk.StringVar(master=self.top)
         self.advisory_enabled = tk.BooleanVar(master=self.top)
         self.autostart = tk.BooleanVar(master=self.top, value=autostart_on)
         self.show_widget_at_start = tk.BooleanVar(master=self.top)
         self.idle_detection = tk.BooleanVar(master=self.top)
+        self.current_tab = TAB_KEYS[0]
+
+        self.vars: dict[str, tk.Variable] = {}
         self.widgets: dict[str, tk.Widget] = {}
         self.pages: dict[str, tk.Frame] = {}
         self.tab_buttons: dict[str, tk.Button] = {}
+        self.swatches: dict[str, tk.Button] = {}
+        self.preview: tk.Label | None = None
 
-        self._build(cfg)
-        self._show(TABS[0])
-
+        self._build(to_form(cfg))
+        self._show(self.current_tab)
         self._center_on_screen()
 
     def _center_on_screen(self) -> None:
@@ -66,39 +75,66 @@ class SettingsWindow:
 
     # ----- layout --------------------------------------------------------
 
-    def _build(self, cfg: Config) -> None:
+    def _build(self, form: dict) -> None:
+        """Build every widget from scratch with the current language and the given values."""
+        self.top.title(t("settings.title"))
+        self.vars = {}
+        self.widgets = {}
+        self.pages = {}
+        self.tab_buttons = {}
+        self.swatches = {}
+        self.preview = None
+
         header = tk.Frame(self.top, bg=BG, padx=12, pady=10)
         header.pack(fill="x", side="top")
-        for title in TABS:
+        for key in TAB_KEYS:
             button = tk.Button(
-                header, text=title, command=lambda t=title: self._show(t),
+                header, text=t(key), command=lambda k=key: self._show(k),
                 bg=PANEL, fg=FG, activebackground=ACCENT, activeforeground=BG,
                 bd=0, padx=10, pady=4, font=("Segoe UI", 10), cursor="hand2",
             )
             button.pack(side="left", padx=(0, 6))
-            self.tab_buttons[title] = button
-            self.pages[title] = tk.Frame(self.top, bg=BG, padx=20, pady=14)
+            self.tab_buttons[key] = button
+            self.pages[key] = tk.Frame(self.top, bg=BG, padx=20, pady=14)
 
         footer = tk.Frame(self.top, bg=BG, padx=12, pady=12)
         footer.pack(fill="x", side="bottom")
-        self._button(footer, "Ripristina", self._reset, BG, FG).pack(side="left")
-        self._button(footer, "Salva", self._save, ACCENT, BG, bold=True).pack(side="right")
-        self._button(footer, "Annulla", self.close, BG, FG).pack(side="right", padx=(0, 10))
+        self._button(footer, t("common.reset"), self._reset, BG, FG).pack(side="left")
+        self._button(footer, t("common.save"), self._save, ACCENT, BG, bold=True).pack(side="right")
+        self._button(footer, t("common.cancel"), self.close, BG, FG).pack(side="right", padx=(0, 10))
 
-        self._build_mandatory(self.pages[TABS[0]])
-        self._build_advisory(self.pages[TABS[1]])
-        self._build_lock(self.pages[TABS[2]])
-        self._build_shortcuts(self.pages[TABS[3]])
-        self._build_advanced(self.pages[TABS[4]])
+        self._build_mandatory(self.pages[TAB_KEYS[0]])
+        self._build_advisory(self.pages[TAB_KEYS[1]])
+        self._build_lock(self.pages[TAB_KEYS[2]])
+        self._build_shortcuts(self.pages[TAB_KEYS[3]])
+        self._build_advanced(self.pages[TAB_KEYS[4]])
 
-        self._load(to_form(cfg), autostart_on=self.autostart.get())
+        self._load(form, autostart_on=self.autostart.get())
 
-    def _show(self, title: str) -> None:
+    def _rebuild(self, form: dict) -> None:
+        """Rebuild the texts after a language change, keeping what the user has typed."""
+        for child in self.top.winfo_children():
+            child.destroy()
+        self._build(form)
+        self._show(self.current_tab)
+
+    def _snapshot(self) -> dict:
+        """The current values of the form, without validating them."""
+        form = {key: var.get() for key, var in self.vars.items()}
+        form["preset"] = key_for_label(self.preset_label.get())
+        form["language"] = language_for_name(self.language_name.get())
+        form["advisory_enabled"] = self.advisory_enabled.get()
+        form["show_widget_at_start"] = self.show_widget_at_start.get()
+        form["idle_detection"] = self.idle_detection.get()
+        return form
+
+    def _show(self, key: str) -> None:
+        self.current_tab = key
         for name, page in self.pages.items():
             page.pack_forget()
-            self.tab_buttons[name].config(bg=ACCENT if name == title else PANEL,
-                                          fg=BG if name == title else FG)
-        self.pages[title].pack(fill="both", expand=True, side="top")
+            self.tab_buttons[name].config(bg=ACCENT if name == key else PANEL,
+                                          fg=BG if name == key else FG)
+        self.pages[key].pack(fill="both", expand=True, side="top")
 
     def _button(self, parent, text, command, bg, fg, bold=False) -> tk.Button:
         font = ("Segoe UI", 10, "bold") if bold else ("Segoe UI", 10)
@@ -129,13 +165,19 @@ class SettingsWindow:
         tk.Label(parent, text=text, bg=BG, fg=MUTED, font=("Segoe UI", 9), justify="left",
                  wraplength=460).grid(row=row, column=0, columnspan=3, sticky="w", pady=(10, 0))
 
+    def _checkbox(self, parent, variable, row: int, command=None, state="normal") -> None:
+        tk.Checkbutton(
+            parent, variable=variable, bg=BG, fg=FG, selectcolor=PANEL,
+            activebackground=BG, activeforeground=FG, command=command, state=state,
+        ).grid(row=row, column=1, sticky="w")
+
     # ----- pages ---------------------------------------------------------
 
     def _build_mandatory(self, page: tk.Frame) -> None:
-        self._label(page, "Preset", 0)
+        self._label(page, t("settings.preset"), 0)
         menu = tk.OptionMenu(
             page, self.preset_label,
-            *[PRESET_LABELS[key] for key in PRESET_ORDER],
+            *[preset_label(key) for key in PRESET_ORDER],
             command=lambda _value: self._update_states(),
         )
         menu.config(bg=PANEL, fg=FG, activebackground=ACCENT, activeforeground=BG,
@@ -143,86 +185,104 @@ class SettingsWindow:
         menu["menu"].config(bg=PANEL, fg=FG, activebackground=ACCENT, activeforeground=BG)
         menu.grid(row=0, column=1, sticky="w")
 
-        self._spin(page, "cycle_minutes", "Durata ciclo (minuti)", 1, 1440, 1)
-        self._spin(page, "break_minutes", "Durata pausa (minuti)", 1, 1440, 2)
-        self._spin(page, "notice_minutes", "Preavviso (minuti)", 1, 10, 3)
-        self._note(page, "Cicli e pause si modificano solo con il preset Personalizzato. "
-                         "Le modifiche ai tempi ripartono dal nuovo ciclo.", 4)
+        self._spin(page, "cycle_minutes", t("settings.cycle"), 1, 1440, 1)
+        self._spin(page, "break_minutes", t("settings.break"), 1, 1440, 2)
+        self._spin(page, "notice_minutes", t("settings.notice"), 1, 10, 3)
+        self._note(page, t("settings.note_custom"), 4)
 
     def _build_advisory(self, page: tk.Frame) -> None:
-        self._label(page, "Pausa consigliata attiva", 0)
-        tk.Checkbutton(
-            page, variable=self.advisory_enabled, bg=BG, fg=FG, selectcolor=PANEL,
-            activebackground=BG, activeforeground=FG,
-        ).grid(row=0, column=1, sticky="w")
-        self._spin(page, "advisory_interval_minutes", "Intervallo (minuti)", 1, 240, 1)
-        self._spin(page, "advisory_break_seconds", "Durata pausa (secondi)", 5, 120, 2)
+        self._label(page, t("settings.advisory_on"), 0)
+        self._checkbox(page, self.advisory_enabled, 0)
+        self._spin(page, "advisory_interval_minutes", t("settings.interval"), 1, 240, 1)
+        self._spin(page, "advisory_break_seconds", t("settings.advisory_break"), 5, 120, 2)
+        self._label(page, t("settings.advisory_message"), 3)
+        message_var = tk.StringVar(master=self.top)
+        self.vars["advisory_message"] = message_var
+        tk.Entry(page, textvariable=message_var, width=40, bg=PANEL, fg=FG,
+                 insertbackground=FG, highlightthickness=0, bd=0).grid(row=3, column=1, sticky="w")
+        self._note(page, t("settings.note_advisory_message"), 4)
 
     def _build_lock(self, page: tk.Frame) -> None:
-        self._color_row(page, "text_color", "Colore testo", 0)
-        self._color_row(page, "background_color", "Colore sfondo", 1)
-
-        self._label(page, "Immagine di sfondo", 2)
-        var = tk.StringVar(master=self.top)
-        self.vars["background"] = var
-        entry = tk.Entry(page, textvariable=var, width=28, bg=PANEL, fg=FG,
-                         insertbackground=FG, highlightthickness=0, bd=0)
-        entry.grid(row=2, column=1, sticky="w")
-        self._button(page, "Sfoglia…", self._pick_image, PANEL, FG).grid(row=2, column=2, padx=(8, 0))
-        self._button(page, "Rimuovi", self._clear_image, PANEL, FG).grid(row=2, column=3, padx=(8, 0))
-        self._note(page, "Per ora sono supportate le immagini PNG e GIF. JPEG e video arrivano con mpv.", 3)
+        self._color_row(page, "text_color", t("label.text_color"), 0)
+        self._color_row(page, "background_color", t("label.background_color"), 1)
+        # The background picture is not editable for now. The value in the file is kept as it is.
+        self.vars.setdefault("background", tk.StringVar(master=self.top))
+        self._build_preview(page, 2)
 
     def _color_row(self, page: tk.Frame, key: str, text: str, row: int) -> None:
         self._label(page, text, row)
         var = tk.StringVar(master=self.top)
         self.vars[key] = var
-        entry = tk.Entry(page, textvariable=var, width=12, bg=PANEL, fg=FG,
-                         insertbackground=FG, highlightthickness=0, bd=0)
-        entry.grid(row=row, column=1, sticky="w")
-        self._button(page, "Scegli…", lambda: self._pick_color(key), PANEL, FG).grid(
-            row=row, column=2, padx=(8, 0))
+        tk.Entry(page, textvariable=var, width=12, bg=PANEL, fg=FG,
+                 insertbackground=FG, highlightthickness=0, bd=0).grid(row=row, column=1, sticky="w")
+        swatch = tk.Button(
+            page, width=5, bg=BG, activebackground=BG, bd=2, relief="solid", cursor="hand2",
+            command=lambda: self._pick_color(key),
+        )
+        swatch.grid(row=row, column=2, padx=(10, 0))
+        self.swatches[key] = swatch
+        var.trace_add("write", lambda *_args: self._refresh_color(key))
+
+    def _build_preview(self, page: tk.Frame, row: int) -> None:
+        self.preview = tk.Label(page, text="00:05:00", font=("Consolas", 16, "bold"),
+                                padx=24, pady=12, bd=0)
+        self.preview.grid(row=row, column=0, columnspan=3, sticky="w", pady=(16, 0))
+        self._refresh_preview()
+
+    def _refresh_color(self, key: str) -> None:
+        value = self.vars[key].get().strip()
+        if HEX_COLOR.match(value):
+            self.swatches[key].config(bg=value, activebackground=value)
+        self._refresh_preview()
+
+    def _refresh_preview(self) -> None:
+        if self.preview is None:
+            return
+        text_color = self.vars["text_color"].get().strip()
+        background = self.vars["background_color"].get().strip()
+        if HEX_COLOR.match(text_color) and HEX_COLOR.match(background):
+            self.preview.config(fg=text_color, bg=background)
 
     def _build_shortcuts(self, page: tk.Frame) -> None:
-        self._label(page, "Uscita d'emergenza dalla pausa", 0)
+        self._label(page, t("settings.emergency"), 0)
         tk.Label(page, text="Ctrl+Alt+Shift+Q", bg=BG, fg=ACCENT,
                  font=("Consolas", 11, "bold")).grid(row=0, column=1, sticky="w")
-        self._note(page, "Per ora la scorciatoia è fissa. Sarà modificabile in una prossima versione.", 1)
+        self._note(page, t("settings.note_shortcut"), 1)
 
     def _build_advanced(self, page: tk.Frame) -> None:
-        self._label(page, "Rileva inattività", 0)
-        tk.Checkbutton(
-            page, variable=self.idle_detection, bg=BG, fg=FG, selectcolor=PANEL,
-            activebackground=BG, activeforeground=FG, command=self._update_states,
-        ).grid(row=0, column=1, sticky="w")
-        self._note(page, "Se attivo, il conteggio si ferma quando non usi mouse né tastiera. "
-                         "Se lo disattivi, il conteggio non si ferma mai: utile se guardi un corso "
-                         "ma vuoi comunque fare le pause.", 1)
-        self._spin(page, "idle_threshold_minutes", "Soglia di inattività (minuti)", 1, 60, 2)
+        self._label(page, t("settings.language"), 0)
+        language_menu = tk.OptionMenu(
+            page, self.language_name, *LANGUAGES.values(),
+            command=lambda _value: self._language_chosen(),
+        )
+        language_menu.config(bg=PANEL, fg=FG, activebackground=ACCENT, activeforeground=BG,
+                             highlightthickness=0, bd=0, font=("Segoe UI", 10))
+        language_menu["menu"].config(bg=PANEL, fg=FG, activebackground=ACCENT, activeforeground=BG)
+        language_menu.grid(row=0, column=1, sticky="w")
+        self._note(page, t("settings.note_language"), 1)
 
-        self._label(page, "Avvia OcuBreak all'accesso alla sessione", 3)
-        tk.Checkbutton(
-            page, variable=self.autostart, bg=BG, fg=FG, selectcolor=PANEL,
-            activebackground=BG, activeforeground=FG,
-        ).grid(row=3, column=1, sticky="w")
-        self._note(page, "Se attivo, OcuBreak parte da solo ogni volta che accedi al computer. "
-                         "Se è disattivato, lo avvii tu dal menu Start o dal menu applicazioni.", 4)
+        self._label(page, t("settings.detect"), 2)
+        self._checkbox(page, self.idle_detection, 2, command=self._update_states)
+        self._note(page, t("settings.note_detect"), 3)
+        self._spin(page, "idle_threshold_minutes", t("settings.idle_threshold"), 1, 60, 4)
 
-        self._label(page, "Mostra il widget quando OcuBreak parte", 5)
-        tk.Checkbutton(
-            page, variable=self.show_widget_at_start, bg=BG, fg=FG, selectcolor=PANEL,
-            activebackground=BG, activeforeground=FG,
-        ).grid(row=5, column=1, sticky="w")
-        self._note(page, "Se attivo, il widget compare appena OcuBreak parte. Se è disattivato, "
-                         "OcuBreak resta ridotto a icona nella barra delle applicazioni: "
-                         "le pause funzionano comunque.", 6)
+        self._label(page, t("settings.autostart"), 5)
+        self._checkbox(page, self.autostart, 5)
+        self._note(page, t("settings.note_autostart"), 6)
+
+        self._label(page, t("settings.show_widget"), 7)
+        self._checkbox(page, self.show_widget_at_start, 7)
+        self._note(page, t("settings.note_show"), 8)
 
     # ----- form values ---------------------------------------------------
 
     def _load(self, form: dict, autostart_on: bool) -> None:
-        self.preset_label.set(PRESET_LABELS.get(form["preset"], PRESET_LABELS[CUSTOM]))
+        self.preset_label.set(preset_label(form["preset"]))
+        self.language_name.set(LANGUAGES[form["language"]])
         for key in ("cycle_minutes", "break_minutes", "notice_minutes",
                     "advisory_interval_minutes", "advisory_break_seconds",
-                    "idle_threshold_minutes", "text_color", "background_color", "background"):
+                    "idle_threshold_minutes", "text_color", "background_color", "background",
+                    "advisory_message"):
             self.vars[key].set(str(form[key]))
         self.advisory_enabled.set(bool(form["advisory_enabled"]))
         self.show_widget_at_start.set(bool(form["show_widget_at_start"]))
@@ -231,12 +291,7 @@ class SettingsWindow:
         self._update_states()
 
     def _collect(self) -> dict:
-        form = {key: var.get() for key, var in self.vars.items()}
-        form["preset"] = key_for_label(self.preset_label.get())
-        form["advisory_enabled"] = self.advisory_enabled.get()
-        form["show_widget_at_start"] = self.show_widget_at_start.get()
-        form["idle_detection"] = self.idle_detection.get()
-        return form
+        return self._snapshot()
 
     def _update_states(self) -> None:
         custom = key_for_label(self.preset_label.get()) == CUSTOM
@@ -245,24 +300,26 @@ class SettingsWindow:
         detecting = self.idle_detection.get()
         self.widgets["idle_threshold_minutes"].config(state="normal" if detecting else "disabled")
 
+    def _language_chosen(self) -> None:
+        """Show the new language now, in the window and in the app. Saved only with Save."""
+        form = self._snapshot()  # read the values before the preset names change language
+        self.top.after_idle(lambda: self._rebuild(form))  # rebuild after the menu has closed
+        self.on_language_preview(form["language"])
+
     # ----- actions -------------------------------------------------------
 
     def _pick_color(self, key: str) -> None:
-        _rgb, hex_value = colorchooser.askcolor(color=self.vars[key].get(), parent=self.top)
+        current = self.vars[key].get().strip()
+        _rgb, hex_value = colorchooser.askcolor(
+            color=current if HEX_COLOR.match(current) else None, parent=self.top,
+        )
         if hex_value:
             self.vars[key].set(hex_value.upper())
 
-    def _pick_image(self) -> None:
-        path = filedialog.askopenfilename(parent=self.top, filetypes=IMAGE_TYPES)
-        if path:
-            self.vars["background"].set(path)
-
-    def _clear_image(self) -> None:
-        """Remove the background image: the overlay then uses only the background colour."""
-        self.vars["background"].set("")
-
     def _reset(self) -> None:
-        self._load(to_form(Config()), autostart_on=self.autostart.get())
+        form = to_form(Config())
+        form["language"] = language()  # reset the values, not the language on screen
+        self._load(form, autostart_on=self.autostart.get())
 
     def _save(self) -> None:
         try:
@@ -270,10 +327,13 @@ class SettingsWindow:
         except ConfigError as exc:
             messagebox.showerror("OcuBreak", str(exc), parent=self.top)
             return
+        self._saved = True  # the new language stays, even though the window closes
         self.on_save(cfg, bool(self.autostart.get()))
         self.close()
 
     def close(self) -> None:
+        if not self._saved and language() != self.saved_language:
+            self.on_language_preview(self.saved_language)  # cancelled: back to the saved language
         if self.top.winfo_exists():
             self.top.destroy()
         self.on_closed()

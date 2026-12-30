@@ -9,7 +9,7 @@ A desktop application that reminds you to take breaks and, when needed, enforces
 - **Mandatory break**: locks the screen with a full-screen overlay on every monitor.
 - **Advisory break**: a short break (default 20 seconds every 20 minutes) with a notification, which can optionally block the screen.
 
-Initial platform: **Linux with X11**. macOS comes in a later phase.
+Platforms: **Windows 10 and 11**, and **Linux with X11**. macOS comes in a later phase.
 
 ## 2. Technology stack
 
@@ -33,11 +33,13 @@ Timer logic, configuration, and the user interface are platform-neutral. Operati
 
 | Feature | Windows | Linux (X11) |
 |---|---|---|
-| Input idle time | `GetLastInputInfo` via ctypes | XScreenSaver extension via ctypes (libXss) |
-| Monitors | `EnumDisplayMonitors`, physical pixels (DPI awareness enabled at startup) | X11 screen geometry |
-| Video background | mpv embedded with `--wid` (window handle) | mpv embedded with `--wid` (X window id) |
+| Input idle time | `GetLastInputInfo` via ctypes | XScreenSaver extension via ctypes (libXss), when available; otherwise the countdown never pauses |
+| Monitors | `EnumDisplayMonitors`, physical pixels (DPI awareness enabled at startup) | Xinerama, one window per screen |
+| Video background | mpv embedded with `--wid` (window handle), planned | mpv embedded with `--wid` (X window id), planned |
 | Configuration file | `%APPDATA%\ocubreak\config.toml` | `~/.config/ocubreak/config.toml` |
-| Autostart | VBScript in the per-user Startup folder, started with `pythonw.exe` | `.desktop` file in `~/.config/autostart/` |
+| Autostart | VBScript in the per-user Startup folder, running `OcuBreak.exe` or `pythonw.exe -m ocubreak` | `.desktop` file in `~/.config/autostart/` |
+| Reopening | "OcuBreak" entry in the Start menu; a second launch contacts the running copy via 127.0.0.1 | a second launch contacts the running copy via 127.0.0.1 |
+| Icon | `OcuBreak.ico` in the executable; PNG in the window | PNG in the window and in the `.desktop` file |
 | Input capture during a break | Topmost full-screen windows, one per monitor | X11 keyboard and pointer grab |
 
 On Windows, Ctrl+Alt+Del is handled by the system and cannot be blocked by an ordinary application, and the Windows key can still open the Start menu. The lock covers every screen and captures input for OcuBreak windows. The emergency key stays available at all times.
@@ -50,7 +52,7 @@ The settings menu is a window with tabs. Each tab groups related fields.
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
-| Preset | drop-down | Poland/Germany: 5 min every 60 min | Options: Italy (15/120), Poland/Germany (5/60), 5 every 45, 10 every 90, Custom |
+| Preset | drop-down | 5 min every 60 | Options: 15 min every 120, 5 min every 60, 5 min every 45, 10 min every 90, Custom |
 | Cycle length (minutes) | number | 60 | Active only with "Custom" |
 | Break length (minutes) | number | 5 | Active only with "Custom" |
 | Notice (minutes) | number, 1 to 10 | 2 | How early the heads-up notification appears |
@@ -83,9 +85,12 @@ The settings menu is a window with tabs. Each tab groups related fields.
 
 | Field | Type | Default |
 |---|---|---|
-| Idle threshold (minutes) | number | 5 |
-| Start automatically at login | toggle | Yes |
-| Show timer widget at startup | toggle | Yes |
+| Detect inactivity | toggle | Yes |
+| Idle threshold (minutes) | number, active only when "Detect inactivity" is on | 5 |
+| Start OcuBreak at session login | toggle | Yes (Windows and Linux) |
+| Show the widget when OcuBreak starts | toggle | Yes |
+
+When "Detect inactivity" is off, the countdown never pauses for inactivity. This suits someone following a course who still wants the breaks.
 
 ## 4. Always-available interface
 
@@ -121,9 +126,9 @@ The "Turn off" button stops all timers, and no notifications or locks are shown.
 
 ### 4.4 Opening without commands
 
-- The launcher in the applications menu ("OcuBreak") is the main entry point.
-- If the app is already running, opening it again does not start a second copy: it shows the hidden widget. The mechanism is a local Unix socket.
-- The `ocubreak` command remains available for terminal users (`start`, `stop`, `skip`, `break`, `status`).
+- On Windows, the main entry point is the "OcuBreak" entry in the Start menu. On Linux, the program is started with the `ocubreak` command from a terminal. An applications-menu launcher is planned for a later version.
+- If the app is already running, opening it again does not start a second copy: the running copy shows the widget again. The mechanism is a local connection on 127.0.0.1, with the port written to a file next to the configuration.
+- Terminal commands to start or stop the timers do not exist yet. They are planned for a later version.
 
 ## 5. Timer logic
 
@@ -138,7 +143,7 @@ The "Turn off" button stops all timers, and no notifications or locks are shown.
 ### 5.2 Active time
 
 - Timers run only while the user is active.
-- If there is no mouse or keyboard input for the idle threshold (default 5 minutes), the timers stop without resetting. They resume on the next input.
+- If idle detection is on and there is no mouse or keyboard input for the idle threshold (default 5 minutes), the timers stop without resetting. They resume on the next input. With idle detection off, the timers never stop for inactivity.
 - During any break (mandatory or advisory), both timers are frozen, as described below.
 
 ### 5.3 Mandatory break
@@ -214,7 +219,8 @@ In the case `20 s < d ≤ P`, the notice replaces the advisory notification.
 
 ## 7. Startup and persistence
 
-- Automatic start at login, through a `.desktop` file in `~/.config/autostart/`.
+- Automatic start at login: on Windows through a script in the Startup folder, on Linux through a `.desktop` file in `~/.config/autostart/`.
+- If "Show the widget when OcuBreak starts" is off, the window stays minimized to the taskbar at startup.
 - After a restart, the cycle starts from zero. The timer state is not saved. This keeps the code simpler.
 - Configuration in `~/.config/ocubreak/config.toml`.
 

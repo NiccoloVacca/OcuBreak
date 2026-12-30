@@ -28,13 +28,19 @@ class Action(Enum):
     IGNORE = auto()
 
 
-LABELS = {
-    Action.BREAK_NOW: "Blocca ora",
-    Action.WAIT: "Aspetta",
-    Action.REMIND: "Richiedimelo tra…",
-    Action.SKIP: "Salta la prossima pausa",
-    Action.IGNORE: "Ignora",
+_ACTION_KEYS = {
+    Action.BREAK_NOW: "action.break_now",
+    Action.WAIT: "action.wait",
+    Action.REMIND: "action.remind",
+    Action.SKIP: "action.skip",
+    Action.IGNORE: "action.ignore",
 }
+
+
+def action_label(action: Action) -> str:
+    from .i18n import t
+
+    return t(_ACTION_KEYS[action])
 
 
 def prompt_actions(kind: PromptKind, can_skip: bool, can_remind: bool) -> list[tuple[Action, bool]]:
@@ -80,7 +86,7 @@ class PromptWindow:
         for action, enabled in actions:
             tk.Button(
                 buttons,
-                text=LABELS[action],
+                text=action_label(action),
                 command=lambda a=action: on_action(a),
                 state="normal" if enabled else "disabled",
                 bg=BG,

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ocubreak"
-version = "0.1.1"
+version = "0.1.0"
 description = "Break reminders for Windows and Linux/X11, with mandatory full-screen breaks."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,12 +15,13 @@ ocubreak = "ocubreak.__main__:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+images = ["Pillow>=10"]  # full-screen backgrounds and animated tips; optional
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-ocubreak = ["assets/*"]
+ocubreak = ["assets/*", "assets/tips/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

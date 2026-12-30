@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .config import Config
 from .presets import resolve
+from .tips import Tip
 from .timers import BreakKind, Timers
 
 
@@ -23,19 +24,33 @@ def build_timers(cfg: Config) -> Timers:
     )
 
 
-def overlay_spec(kind: BreakKind, cfg: Config, break_seconds: int) -> dict:
+def overlay_spec(kind: BreakKind, cfg: Config, break_seconds: int, tip: Tip | None = None) -> dict:
     """Arguments for the overlay process, as a JSON-ready dict."""
+    from .i18n import t_in
+    from .tips import animation_path
+
+    lang = cfg.interface.language
     if kind is BreakKind.MANDATORY:
-        title = "Pausa obbligatoria"
-        message = "Alzati, muoviti e guarda lontano."
+        title = t_in(lang, "overlay.mandatory_title")
+        message = t_in(lang, "overlay.mandatory_message")
     else:
-        title = "Pausa consigliata"
-        message = f"Fissa un punto distante per almeno {break_seconds} secondi."
-    return {
+        title = t_in(lang, "overlay.advisory_title")
+        custom = cfg.advisory.message.strip()
+        message = custom or t_in(lang, "overlay.advisory_message", seconds=break_seconds)
+    spec = {
         "title": title,
         "message": message,
         "seconds": break_seconds,
         "text_color": cfg.lock.text_color,
         "background_color": cfg.lock.background_color,
         "background": cfg.lock.background,
+        "language": lang,
+        "tip_title": "",
+        "tip_text": "",
+        "tip_animation": "",
     }
+    if tip is not None:
+        spec["tip_title"] = t_in(lang, f"tip.{tip.key}.title")
+        spec["tip_text"] = t_in(lang, f"tip.{tip.key}.text")
+        spec["tip_animation"] = animation_path(tip)
+    return spec

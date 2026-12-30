@@ -9,7 +9,7 @@ Un'applicazione desktop che ricorda e impone pause durante l'uso del computer, c
 - **Pausa obbligatoria**: blocca lo schermo con un overlay a schermo intero su tutti i monitor.
 - **Pausa consigliata**: breve pausa (default 20 secondi ogni 20 minuti) con notifica, eventualmente bloccante.
 
-Piattaforma iniziale: **Linux con X11**. macOS in una fase successiva.
+Piattaforme: **Windows 10 e 11**, e **Linux con X11**. macOS in una fase successiva.
 
 ## 2. Stack tecnologico
 
@@ -33,11 +33,13 @@ La logica dei timer, la configurazione e l'interfaccia sono indipendenti dal sis
 
 | Funzione | Windows | Linux (X11) |
 |---|---|---|
-| Tempo di inattività | `GetLastInputInfo` via ctypes | estensione XScreenSaver via ctypes (libXss) |
-| Monitor | `EnumDisplayMonitors`, in pixel fisici (supporto DPI attivato all'avvio) | geometria dello schermo X11 |
-| Sfondo video | mpv incorporato con `--wid` (handle della finestra) | mpv incorporato con `--wid` (id della finestra X) |
+| Tempo di inattività | `GetLastInputInfo` via ctypes | estensione XScreenSaver via ctypes (libXss), se disponibile; altrimenti il conteggio non si ferma |
+| Monitor | `EnumDisplayMonitors`, in pixel fisici (supporto DPI attivato all'avvio) | Xinerama, una finestra per schermo |
+| Sfondo video | mpv incorporato con `--wid` (handle della finestra), in arrivo | mpv incorporato con `--wid` (id della finestra X), in arrivo |
 | File di configurazione | `%APPDATA%\ocubreak\config.toml` | `~/.config/ocubreak/config.toml` |
-| Avvio automatico | script VBScript nella cartella Esplora Avvio dell'utente, eseguito con `pythonw.exe` | file `.desktop` in `~/.config/autostart/` |
+| Avvio automatico | script VBScript nella cartella Esplora Avvio dell'utente, che esegue `OcuBreak.exe` oppure `pythonw.exe -m ocubreak` | file `.desktop` in `~/.config/autostart/` |
+| Riapertura | voce "OcuBreak" nel menu Start; un secondo avvio contatta la copia attiva via 127.0.0.1 | un secondo avvio contatta la copia attiva via 127.0.0.1 |
+| Icona | `OcuBreak.ico` nell'eseguibile; PNG nella finestra | PNG nella finestra e nel file `.desktop` |
 | Cattura dell'input durante la pausa | finestre a schermo intero in primo piano, una per monitor | cattura di tastiera e puntatore X11 |
 
 Su Windows, Ctrl+Alt+Canc è gestito dal sistema e un'app normale non può bloccarlo. Il tasto Windows può ancora aprire il menu Start. Il blocco copre tutti gli schermi e cattura l'input per le finestre di OcuBreak. Il tasto d'emergenza resta sempre disponibile.
@@ -50,7 +52,7 @@ Il menu impostazioni è una finestra con schede (tab). Ogni scheda raggruppa cam
 
 | Campo | Tipo | Default | Note |
 |---|---|---|---|
-| Preset | menu a tendina | Polonia/Germania: 5 min ogni 60 min | Opzioni: Italia (15/120), Polonia/Germania (5/60), 5 ogni 45, 10 ogni 90, Personalizzato |
+| Preset | menu a tendina | 5 min every 60 | Opzioni: 15 min every 120, 5 min every 60, 5 min every 45, 10 min every 90, Custom |
 | Durata ciclo (minuti) | numero | 60 | Attivo solo in "Personalizzato" |
 | Durata pausa (minuti) | numero | 5 | Attivo solo in "Personalizzato" |
 | Preavviso (minuti) | numero, da 1 a 10 | 2 | Anticipo con cui compare la notifica di preavviso |
@@ -83,9 +85,12 @@ Il menu impostazioni è una finestra con schede (tab). Ogni scheda raggruppa cam
 
 | Campo | Tipo | Default |
 |---|---|---|
-| Soglia di inattività (minuti) | numero | 5 |
-| Avvio automatico all'accesso | interruttore | Sì |
-| Mostra widget timer all'avvio | interruttore | Sì |
+| Rileva inattività | interruttore | Sì |
+| Soglia di inattività (minuti) | numero, attivo solo con "Rileva inattività" | 5 |
+| Avvia OcuBreak all'accesso alla sessione | interruttore | Sì (su Windows e Linux) |
+| Mostra il widget quando OcuBreak parte | interruttore | Sì |
+
+Se "Rileva inattività" è disattivato, il conteggio non si ferma mai per inattività: utile per chi segue un corso ma vuole comunque le pause.
 
 ## 4. Interfaccia sempre disponibile
 
@@ -121,9 +126,9 @@ Con il pulsante "Spegni" tutti i timer si fermano e nessuna notifica o blocco vi
 
 ### 4.4 Riapertura senza comandi
 
-- Il lanciatore nel menu applicazioni ("OcuBreak") è il punto di accesso principale.
-- Se l'app è già in esecuzione, avviarla di nuovo non crea una seconda copia: mostra il widget nascosto. Il meccanismo è un socket Unix locale.
-- Il comando `ocubreak` resta disponibile per chi usa il terminale (`start`, `stop`, `skip`, `break`, `status`).
+- Su Windows il punto di accesso è la voce "OcuBreak" nel menu Start. Su Linux si avvia con il comando `ocubreak` da terminale. Un lanciatore nel menu applicazioni è previsto per una versione successiva.
+- Se l'app è già in esecuzione, avviarla di nuovo non crea una seconda copia: la copia attiva mostra di nuovo il widget. Il meccanismo è una connessione locale su 127.0.0.1, con la porta scritta in un file accanto alla configurazione.
+- Non esistono ancora comandi da terminale per avviare o fermare i timer. Sono previsti per una versione successiva.
 
 ## 5. Logica dei timer
 
@@ -138,7 +143,7 @@ Con il pulsante "Spegni" tutti i timer si fermano e nessuna notifica o blocco vi
 ### 5.2 Conteggio attivo
 
 - I timer scorrono solo quando l'utente è attivo.
-- Se non c'è input da mouse o tastiera per la soglia di inattività (default 5 minuti), i timer si fermano senza azzerarsi. Riprendono al primo input.
+- Se "Rileva inattività" è attivo e non c'è input da mouse o tastiera per la soglia (default 5 minuti), i timer si fermano senza azzerarsi. Riprendono al primo input. Con "Rileva inattività" disattivato, i timer non si fermano mai per inattività.
 - Durante una pausa (obbligatoria o consigliata) entrambi i timer sono congelati, come specificato sotto.
 
 ### 5.3 Pausa obbligatoria
@@ -214,7 +219,8 @@ Per il caso `20 s < d ≤ P`, la notifica di preavviso sostituisce quella consig
 
 ## 7. Avvio e persistenza
 
-- Avvio automatico all'accesso tramite file `.desktop` in `~/.config/autostart/`.
+- Avvio automatico all'accesso: su Windows con uno script in Esplora Avvio, su Linux con un file `.desktop` in `~/.config/autostart/`.
+- Se "Mostra il widget quando OcuBreak parte" è disattivato, all'avvio la finestra resta ridotta a icona nella barra delle applicazioni.
 - Dopo un riavvio il ciclo riparte da zero. Lo stato dei timer non viene salvato. Scelta che semplifica il codice.
 - Configurazione in `~/.config/ocubreak/config.toml`.
 

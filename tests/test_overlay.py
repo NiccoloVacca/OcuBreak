@@ -20,14 +20,14 @@ def test_spec_round_trips_through_json():
 
 def test_mandatory_spec_uses_the_mandatory_title():
     spec = overlay_spec(BreakKind.MANDATORY, config_mod.Config(), 300)
-    assert spec["title"] == "Pausa obbligatoria"
+    assert spec["title"] == "Mandatory break"
     assert spec["seconds"] == 300
 
 
 def test_advisory_spec_mentions_the_duration_in_the_message():
     spec = overlay_spec(BreakKind.ADVISORY, config_mod.Config(), 20)
-    assert spec["title"] == "Pausa consigliata"
-    assert "20 secondi" in spec["message"]
+    assert spec["title"] == "Advisory break"
+    assert "20 seconds" in spec["message"]
 
 
 def test_spec_takes_colors_and_background_from_the_config():

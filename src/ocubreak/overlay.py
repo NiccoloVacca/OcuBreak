@@ -24,7 +24,8 @@ EMERGENCY_KEYS = (0x11, 0x12, 0x10, 0x51)  # Ctrl, Alt, Shift, Q
 REFRESH_MS = 250
 HOLD_SECONDS = 3.0  # press and hold the on-screen button this long to leave the break
 HOLD_BAR_WIDTH = 380  # pixels, matches the button width
-IMAGE_SUFFIXES = {".png", ".gif"}  # Tk reads these natively; JPEG and video come with mpv
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif"}  # pictures only; video is not supported
+ANIMATION_MS = 90  # frame delay of the eye-rest animations
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,10 @@ class OverlaySpec:
     text_color: str = "#FFFFFF"
     background_color: str = "#000000"
     background: str = ""
+    language: str = "en"
+    tip_title: str = ""
+    tip_text: str = ""
+    tip_animation: str = ""  # path to an animated GIF, or ""
 
 
 def parse_spec(raw: str) -> OverlaySpec:
@@ -68,11 +73,40 @@ def emergency_combo_pressed() -> bool:
     return all(bool(user32.GetAsyncKeyState(vk) & 0x8000) for vk in EMERGENCY_KEYS)
 
 
+def _to_photo(pil_image, master, tk):
+    from PIL import ImageTk
+
+    return ImageTk.PhotoImage(pil_image, master=master)
+
+
+def _draw_background(canvas, path, width, height, keep, master, tk) -> None:
+    """The picture fills the whole screen, keeping its proportions. Without Pillow it is shown at its own size."""
+    from . import images as pictures
+
+    scaled = pictures.background_image(path, width, height)
+    if scaled is not None:
+        photo = _to_photo(scaled, master, tk)
+        keep.append(photo)
+        canvas.create_image(0, 0, anchor="nw", image=photo)
+        return
+    image = tk.PhotoImage(file=path)
+    keep.append(image)
+    canvas.create_image(width // 2, height // 2, image=image)
+
+
+def _cycle(root, canvas, item, photos, index: int) -> None:
+    """Show the next frame of an eye-rest animation, forever."""
+    canvas.itemconfigure(item, image=photos[index])
+    root.after(ANIMATION_MS, lambda: _cycle(root, canvas, item, photos, (index + 1) % len(photos)))
+
+
 def run(spec: OverlaySpec) -> int:
     import tkinter as tk
 
+    from .i18n import set_language, t
     from .platforms import windows
 
+    set_language(spec.language)
     if is_windows():
         windows.enable_dpi_awareness()
 
@@ -92,6 +126,7 @@ def run(spec: OverlaySpec) -> int:
     screens: list[tuple[tk.Toplevel, tk.Canvas, int]] = []
 
     progress: list[tuple[tk.Canvas, int, int, int, int]] = []  # (canvas, bar, left, top, bottom)
+    animated: list[tuple[tk.Canvas, int, list]] = []  # (canvas, item, frames) of the eye-rest animations
 
     for mon in monitors:
         win = tk.Toplevel(root)
@@ -112,9 +147,7 @@ def run(spec: OverlaySpec) -> int:
 
         cx, cy = mon.width // 2, mon.height // 2
         if spec.background and Path(spec.background).suffix.lower() in IMAGE_SUFFIXES:
-            image = tk.PhotoImage(file=spec.background)
-            images.append(image)
-            canvas.create_image(cx, cy, image=image)
+            _draw_background(canvas, spec.background, mon.width, mon.height, images, win, tk)
 
         canvas.create_text(
             cx, cy - mon.height // 5,
@@ -130,10 +163,33 @@ def run(spec: OverlaySpec) -> int:
             cx, cy + mon.height // 5,
             text=spec.message, fill=spec.text_color,
             font=("Segoe UI", max(14, mon.height // 45)),
+            width=int(mon.width * 0.6), justify="center",
         )
+
+        if spec.tip_title:
+            from . import images as pictures
+
+            top = int(mon.height * 0.06)
+            canvas.create_text(
+                cx, top, text=spec.tip_title, fill=spec.text_color,
+                font=("Segoe UI", max(12, mon.height // 60), "bold"),
+            )
+            canvas.create_text(
+                cx, top + max(24, mon.height // 30), text=spec.tip_text, fill=spec.text_color,
+                font=("Segoe UI", max(10, mon.height // 80)),
+                width=int(mon.width * 0.6), justify="center",
+            )
+            if spec.tip_animation:
+                frames = pictures.animation_frames(spec.tip_animation, int(mon.width * 0.25), int(mon.height * 0.12))
+                if frames:
+                    photos = [_to_photo(frame, win, tk) for frame in frames]
+                    images.extend(photos)
+                    item = canvas.create_image(cx, int(mon.height * 0.22), image=photos[0])
+                    animated.append((canvas, item, photos))
+
         canvas.create_text(
             cx, mon.height - 30,
-            text="Ctrl+Alt+Shift+Q per uscire", fill=spec.text_color,
+            text=t("overlay.exit_hint"), fill=spec.text_color,
             font=("Segoe UI", max(10, mon.height // 80)),
         )
         hold_y = cy + int(mon.height * 0.35)
@@ -144,7 +200,7 @@ def run(spec: OverlaySpec) -> int:
         )
         canvas.create_text(
             cx, hold_y,
-            text="Tieni premuto 3 secondi per uscire", fill=spec.text_color,
+            text=t("overlay.hold_hint"), fill=spec.text_color,
             font=("Segoe UI", max(11, mon.height // 75)),
             tags=("hold",),
         )
@@ -195,6 +251,9 @@ def run(spec: OverlaySpec) -> int:
         first.grab_set_global()  # keep keyboard and mouse input on the overlay
     except tk.TclError:
         pass
+
+    for canvas, item, photos in animated:
+        _cycle(root, canvas, item, photos, 0)
 
     root.after(REFRESH_MS, refresh)
     root.mainloop()

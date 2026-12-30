@@ -16,16 +16,19 @@ from tkinter import messagebox
 from . import config as config_mod
 from .dialogs import ask_minutes
 from .format import format_remaining
+from .i18n import LANGUAGES, language, set_language, t, translate_timer_error
 from .instance import Instance
 from .platforms import is_windows
 from .notifications import Action, PromptKind, PromptWindow, prompt_actions
 from .schedule import build_timers, overlay_spec
 from .settings_window import SettingsWindow
 from .timers import MIN_SNOOZE_SECONDS, BreakKind, Event, ScheduleError, Timers
+from .tips import TIPS, choose_tip
 
 BG = "#0E3B43"
 FG = "#F0FDFA"
 ACCENT = "#5EEAD4"
+PANEL = "#1B5E66"
 TICK_MS = 1000
 REQUEST_POLL_MS = 300  # how often to check for a second launch
 WIDGET_RIGHT_MARGIN = 160  # px between the widget and the right edge of the screen
@@ -39,6 +42,10 @@ MENU_START_ADVISORY = 5
 MENU_SKIP = 6
 MENU_REMIND = 7
 MENU_POWER = 9
+MENU_SETTINGS = 10
+MENU_LANGUAGE = 11
+MENU_MINIMIZE = 12
+MENU_QUIT = 14
 
 
 def set_window_icon(window: tk.Tk) -> None:
@@ -72,15 +79,17 @@ class App:
 
             windows.enable_dpi_awareness()
 
+        set_language(cfg.interface.language)
         self.cfg = cfg
         self.instance = instance
         self.timers: Timers = build_timers(cfg)
-        self.paused = False  # "Spegni" / "Riattiva"
+        self.paused = False  # "Turn off" / "Turn on"
         self._overlay: subprocess.Popen | None = None  # the running break overlay, if any
         self._prompt: PromptWindow | None = None
         self._prompt_kind: PromptKind | None = None
         self._settings_window: SettingsWindow | None = None
         self._timers_dirty = False
+        self._last_tip: int | None = None  # so the same tip is never shown twice in a row
 
         self.root = tk.Tk()
         self.root.title("OcuBreak")
@@ -145,38 +154,95 @@ class App:
         name_font = ("Segoe UI", 10)
         value_font = ("Consolas", 14, "bold")
 
-        tk.Label(frame, text="Obbligatoria", bg=BG, fg=FG, font=name_font).grid(row=0, column=0, sticky="w")
+        self.name_mandatory = tk.Label(frame, text=t("widget.mandatory"), bg=BG, fg=FG, font=name_font)
+        self.name_mandatory.grid(row=0, column=0, sticky="w")
         self.value_mandatory = tk.Label(frame, text="", bg=BG, fg=ACCENT, font=value_font)
         self.value_mandatory.grid(row=1, column=0, sticky="w")
 
-        tk.Label(frame, text="Consigliata", bg=BG, fg=FG, font=name_font).grid(row=0, column=1, sticky="w", padx=(14, 0))
+        self.name_advisory = tk.Label(frame, text=t("widget.advisory"), bg=BG, fg=FG, font=name_font)
+        self.name_advisory.grid(row=0, column=1, sticky="w", padx=(14, 0))
         self.value_advisory = tk.Label(frame, text="", bg=BG, fg=ACCENT, font=value_font)
         self.value_advisory.grid(row=1, column=1, sticky="w", padx=(14, 0))
 
+        # Language switch, always visible: the current language is highlighted.
+        languages = tk.Frame(frame, bg=BG)
+        languages.grid(row=2, column=0, columnspan=3, sticky="w", pady=(8, 0))
+        self.language_buttons: dict[str, tk.Button] = {}
+        for code, name in LANGUAGES.items():
+            button = tk.Button(
+                languages, text=name, command=lambda c=code: self._set_language(c),
+                bd=0, padx=8, pady=1, font=("Segoe UI", 9), cursor="hand2",
+            )
+            button.pack(side="left", padx=(0, 6))
+            self.language_buttons[code] = button
+        self._update_language_buttons()
+
         # Right-click on the widget opens the menu. The title bar moves the window.
-        for widget in [frame, *frame.winfo_children()]:
+        for widget in [frame, *frame.winfo_children(), *languages.winfo_children()]:
             if widget is self.menu_button:
                 continue
             widget.bind("<Button-3>", self._open_menu_at_pointer)
+
+    def _update_language_buttons(self) -> None:
+        current = language()
+        for code, button in self.language_buttons.items():
+            active = code == current
+            button.config(
+                bg=ACCENT if active else PANEL,
+                fg=BG if active else FG,
+                activebackground=ACCENT if active else PANEL,
+                activeforeground=BG if active else FG,
+            )
+
+    def _set_language(self, code: str) -> None:
+        """Switch the interface at once, and remember the choice."""
+        if code == language():
+            return
+        set_language(code)
+        self.cfg.interface.language = code
+        config_mod.save(self.cfg)
+        self._retranslate()
+
+    def _retranslate(self) -> None:
+        """Update every visible text after a language change."""
+        self.name_mandatory.config(text=t("widget.mandatory"))
+        self.name_advisory.config(text=t("widget.advisory"))
+        self._update_language_buttons()
+        self._refresh_menu()
+        if self._prompt_kind is not None:
+            kind = self._prompt_kind
+            self._close_prompt()
+            self._show_prompt(kind)  # reopen the notice in the new language
 
     # ----- menu ----------------------------------------------------------
 
     def _build_menu(self) -> None:
         self.menu = tk.Menu(self.root, tearoff=0)
-        self.menu.add_command(label="Stato: attivo", state="disabled")                    # 0
-        self.menu.add_command(label="Pausa obbligatoria tra: --:--:--", state="disabled")  # 1
-        self.menu.add_command(label="Pausa consigliata tra: --:--:--", state="disabled")   # 2
-        self.menu.add_separator()                                                          # 3
-        self.menu.add_command(label="Avvia pausa obbligatoria ora", command=lambda: self._start_break(BreakKind.MANDATORY))  # 4
-        self.menu.add_command(label="Avvia pausa consigliata ora", command=lambda: self._start_break(BreakKind.ADVISORY))     # 5
-        self.menu.add_command(label="Salta la prossima pausa", command=self._skip)         # 6
-        self.menu.add_command(label="Richiedimelo tra…", command=self._remind)            # 7
-        self.menu.add_separator()                                                          # 8
-        self.menu.add_command(label="Spegni", command=self._toggle_power)                  # 9
-        self.menu.add_command(label="Impostazioni…", command=self._settings)              # 10
-        self.menu.add_command(label="Riduci a icona", command=self._minimize)             # 11
-        self.menu.add_separator()                                                          # 12
-        self.menu.add_command(label="Esci", command=self._quit)                           # 13
+        self.menu.add_command(label="", state="disabled")                  # 0 status
+        self.menu.add_command(label="", state="disabled")                  # 1 mandatory in
+        self.menu.add_command(label="", state="disabled")                  # 2 advisory in
+        self.menu.add_separator()                                          # 3
+        self.menu.add_command(label="", command=lambda: self._start_break(BreakKind.MANDATORY))  # 4
+        self.menu.add_command(label="", command=lambda: self._start_break(BreakKind.ADVISORY))   # 5
+        self.menu.add_command(label="", command=self._skip)                # 6
+        self.menu.add_command(label="", command=self._remind)              # 7
+        self.menu.add_separator()                                          # 8
+        self.menu.add_command(label="", command=self._toggle_power)        # 9
+        self.menu.add_command(label="", command=self._settings)            # 10
+
+        self.language_var = tk.StringVar(master=self.root, value=language())
+        language_menu = tk.Menu(self.menu, tearoff=0)
+        for code, name in LANGUAGES.items():
+            language_menu.add_radiobutton(
+                label=name, value=code, variable=self.language_var,
+                command=lambda c=code: self._set_language(c),
+            )
+        self.menu.add_cascade(label="", menu=language_menu)                # 11 language
+
+        self.menu.add_command(label="", command=self._minimize)            # 12
+        self.menu.add_separator()                                          # 13
+        self.menu.add_command(label="", command=self._quit)                # 14
+        self._refresh_menu()
 
     def _open_menu_at_button(self) -> None:
         x = self.menu_button.winfo_rootx()
@@ -199,11 +265,12 @@ class App:
         try:
             self.timers.start_break(kind)
         except ScheduleError as exc:
-            messagebox.showinfo("OcuBreak", str(exc), parent=self.root)
+            messagebox.showinfo("OcuBreak", translate_timer_error(str(exc)), parent=self.root)
             return
         self._close_prompt()  # a mandatory break closes any open notice
         seconds = self.timers.break_s if kind is BreakKind.MANDATORY else self.timers.advisory_break_s
-        spec = overlay_spec(kind, self.cfg, int(seconds))
+        self._last_tip = choose_tip(self._last_tip)
+        spec = overlay_spec(kind, self.cfg, int(seconds), tip=TIPS[self._last_tip])
         self._overlay = subprocess.Popen([sys.executable, "-m", "ocubreak.overlay", json.dumps(spec)])
         self.root.after(500, self._watch_overlay)
 
@@ -232,17 +299,17 @@ class App:
         try:
             self.timers.skip_next()
         except ScheduleError as exc:
-            messagebox.showinfo("OcuBreak", str(exc), parent=self.root)
+            messagebox.showinfo("OcuBreak", translate_timer_error(str(exc)), parent=self.root)
 
     def _remind(self) -> None:
         max_minutes = int(self.timers.max_snooze_s() // 60)
         if max_minutes < MIN_SNOOZE_SECONDS // 60:
-            messagebox.showinfo("OcuBreak", "Non ci sono rinvii disponibili.", parent=self.root)
+            messagebox.showinfo("OcuBreak", t("msg.no_postpone"), parent=self.root)
             return
         minutes = ask_minutes(
             self.root,
-            "Richiedimelo tra",
-            f"Quanti minuti? (da 1 a {max_minutes})",
+            t("action.remind"),
+            t("msg.minutes_question", max=max_minutes),
             max_minutes,
         )
         if minutes is None:
@@ -250,7 +317,7 @@ class App:
         try:
             self.timers.remind_later(minutes * 60)
         except ScheduleError as exc:
-            messagebox.showinfo("OcuBreak", str(exc), parent=self.root)
+            messagebox.showinfo("OcuBreak", translate_timer_error(str(exc)), parent=self.root)
 
     def _toggle_power(self) -> None:
         self.paused = not self.paused
@@ -267,10 +334,16 @@ class App:
             self._autostart_enabled(),
             on_save=self._apply_settings,
             on_closed=self._settings_closed,
+            on_language_preview=self._preview_language,
         )
 
     def _settings_closed(self) -> None:
         self._settings_window = None
+
+    def _preview_language(self, code: str) -> None:
+        """Show a language while the settings are open. Saved only when the settings are saved."""
+        set_language(code)
+        self._retranslate()
 
     def _autostart_enabled(self) -> bool:
         if is_windows():
@@ -297,14 +370,14 @@ class App:
                 linux.enable_autostart()
             else:
                 linux.disable_autostart()
+        language_changed = cfg.interface.language != self.cfg.interface.language
         self.cfg = cfg
+        if language_changed:
+            set_language(cfg.interface.language)
+            self._retranslate()
         if self.timers.on_break or self._overlay is not None:
             self._timers_dirty = True  # rebuilt when the current break ends
-            messagebox.showinfo(
-                "OcuBreak",
-                "I nuovi tempi si applicheranno alla fine della pausa in corso.",
-                parent=self.root,
-            )
+            messagebox.showinfo("OcuBreak", t("msg.settings_after_break"), parent=self.root)
         else:
             self._rebuild_timers()
 
@@ -356,8 +429,8 @@ class App:
 
     def _prompt_text(self, kind: PromptKind) -> str:
         if kind is PromptKind.NOTICE:
-            return f"Pausa obbligatoria tra {format_remaining(self.timers.t_mandatory)}"
-        return f"Tempo di fissare un punto distante per {self.timers.advisory_break_s} secondi"
+            return t("prompt.notice", time=format_remaining(self.timers.t_mandatory))
+        return t("prompt.advisory", seconds=self.timers.advisory_break_s)
 
     def _on_prompt_action(self, action: Action) -> None:
         kind = self._prompt_kind
@@ -380,12 +453,12 @@ class App:
 
     def _refresh_widget(self) -> None:
         """Update the countdown labels. Called every second; the menu is not touched here."""
-        t = self.timers
-        if t.on_break:
-            mandatory_text = advisory_text = "In pausa"
+        t_ = self.timers
+        if t_.on_break:
+            mandatory_text = advisory_text = t("widget.on_break")
         else:
-            mandatory_text = format_remaining(t.t_mandatory)
-            advisory_text = format_remaining(t.t_advisory) if self.cfg.advisory.enabled else "—"
+            mandatory_text = format_remaining(t_.t_mandatory)
+            advisory_text = format_remaining(t_.t_advisory) if self.cfg.advisory.enabled else "—"
         self.value_mandatory.config(text=mandatory_text)
         self.value_advisory.config(text=advisory_text)
         if self._prompt is not None and self._prompt_kind is not None:
@@ -393,25 +466,33 @@ class App:
 
     def _status_text(self) -> str:
         if self.paused:
-            return "disattivato"
+            return t("status.off")
         if self.timers.on_break:
-            return "in pausa"
-        return "attivo"
+            return t("status.on_break")
+        return t("status.active")
 
     def _refresh_menu(self) -> None:
         """Update the menu entries. Called only when the menu is opened or a choice changes."""
-        t = self.timers
-        status = self._status_text()
-        self.menu.entryconfigure(MENU_STATUS, label=f"Stato: {status}")
-        self.menu.entryconfigure(MENU_MANDATORY, label=f"Pausa obbligatoria tra: {format_remaining(t.t_mandatory)}")
-        self.menu.entryconfigure(MENU_ADVISORY, label=f"Pausa consigliata tra: {format_remaining(t.t_advisory)}")
-        self.menu.entryconfigure(MENU_POWER, label="Riattiva" if self.paused else "Spegni")
+        t_ = self.timers
+        self.menu.entryconfigure(MENU_STATUS, label=t("menu.status", status=self._status_text()))
+        self.menu.entryconfigure(MENU_MANDATORY, label=t("menu.mandatory_in", time=format_remaining(t_.t_mandatory)))
+        self.menu.entryconfigure(MENU_ADVISORY, label=t("menu.advisory_in", time=format_remaining(t_.t_advisory)))
+        self.menu.entryconfigure(MENU_START_MANDATORY, label=t("menu.start_mandatory"))
+        self.menu.entryconfigure(MENU_START_ADVISORY, label=t("menu.start_advisory"))
+        self.menu.entryconfigure(MENU_SKIP, label=t("action.skip"))
+        self.menu.entryconfigure(MENU_REMIND, label=t("action.remind"))
+        self.menu.entryconfigure(MENU_POWER, label=t("menu.turn_on") if self.paused else t("menu.turn_off"))
+        self.menu.entryconfigure(MENU_SETTINGS, label=t("menu.settings"))
+        self.menu.entryconfigure(MENU_LANGUAGE, label=t("menu.language"))
+        self.menu.entryconfigure(MENU_MINIMIZE, label=t("menu.minimize"))
+        self.menu.entryconfigure(MENU_QUIT, label=t("menu.quit"))
+        self.language_var.set(language())
 
-        active = not self.paused and not t.on_break
+        active = not self.paused and not t_.on_break
         self.menu.entryconfigure(MENU_START_MANDATORY, state="normal" if active else "disabled")
         self.menu.entryconfigure(MENU_START_ADVISORY, state="normal" if active else "disabled")
-        self.menu.entryconfigure(MENU_SKIP, state="normal" if active and t.can_skip() else "disabled")
-        can_remind = active and t.max_snooze_s() >= MIN_SNOOZE_SECONDS
+        self.menu.entryconfigure(MENU_SKIP, state="normal" if active and t_.can_skip() else "disabled")
+        can_remind = active and t_.max_snooze_s() >= MIN_SNOOZE_SECONDS
         self.menu.entryconfigure(MENU_REMIND, state="normal" if can_remind else "disabled")
 
     def run(self) -> None:

@@ -22,6 +22,9 @@ def default_config_path() -> Path:
     return Path(base) / "ocubreak" / "config.toml"
 
 
+MAX_MESSAGE_LENGTH = 140
+
+
 class ConfigError(ValueError):
     """Raised when the configuration contains an invalid value."""
 
@@ -39,6 +42,7 @@ class Advisory:
     enabled: bool = True
     interval_minutes: int = 20
     break_seconds: int = 20
+    message: str = ""  # empty: the standard message
 
 
 @dataclass
@@ -56,13 +60,21 @@ class Advanced:
 
 
 @dataclass
+class Interface:
+    language: str = "en"  # "en" or "it"
+
+
+@dataclass
 class Config:
     mandatory: Mandatory = field(default_factory=Mandatory)
     advisory: Advisory = field(default_factory=Advisory)
     lock: Lock = field(default_factory=Lock)
     advanced: Advanced = field(default_factory=Advanced)
+    interface: Interface = field(default_factory=Interface)
 
     def validate(self) -> None:
+        if self.interface.language not in ("en", "it"):
+            raise ConfigError(f"interface.language must be \"en\" or \"it\", not {self.interface.language!r}")
         m = self.mandatory
         if m.preset != CUSTOM and m.preset not in PRESETS:
             raise ConfigError(f"unknown preset: {m.preset!r}")
@@ -77,6 +89,8 @@ class Config:
             raise ConfigError("advisory.interval_minutes must be between 1 and 240")
         if not 5 <= a.break_seconds <= 120:
             raise ConfigError("advisory.break_seconds must be between 5 and 120")
+        if len(a.message) > MAX_MESSAGE_LENGTH:
+            raise ConfigError(f"advisory.message must be at most {MAX_MESSAGE_LENGTH} characters")
 
         if not 1 <= self.advanced.idle_threshold_minutes <= 60:
             raise ConfigError("advanced.idle_threshold_minutes must be between 1 and 60")
@@ -111,6 +125,7 @@ def load(path: Path | None = None) -> Config:
         advisory=_merge(Advisory, raw.get("advisory", {})),
         lock=_merge(Lock, raw.get("lock", {})),
         advanced=_merge(Advanced, raw.get("advanced", {})),
+        interface=_merge(Interface, raw.get("interface", {})),
     )
     config.validate()
     return config
@@ -130,7 +145,7 @@ def _dump_value(value: Any) -> str:
 def dumps(config: Config) -> str:
     config.validate()
     lines: list[str] = []
-    for section_name in ("mandatory", "advisory", "lock", "advanced"):
+    for section_name in ("interface", "mandatory", "advisory", "lock", "advanced"):
         section = getattr(config, section_name)
         lines.append(f"[{section_name}]")
         for f in fields(section):
