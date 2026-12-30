@@ -34,11 +34,20 @@ def startup_folder() -> Path:
     return config_dir().parent / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
 
 
-def autostart_script(python_exe: Path) -> str:
-    """VBScript that starts OcuBreak with pythonw.exe, so no console window appears."""
-    pythonw = PureWindowsPath(str(python_exe)).with_name("pythonw.exe")
-    # Inside a VBScript string literal, a double quote is written as "".
-    command = f'""{pythonw}"" -m {APP_NAME}'
+def autostart_script(python_exe: Path, frozen: bool | None = None) -> str:
+    """VBScript that starts OcuBreak without a console window.
+
+    From source it runs pythonw.exe -m ocubreak. From the packaged build
+    (PyInstaller sets sys.frozen) it runs OcuBreak.exe itself.
+    """
+    if frozen is None:
+        frozen = bool(getattr(sys, "frozen", False))
+    if frozen:
+        target = str(PureWindowsPath(str(python_exe)))
+        command = f'""{target}""'  # inside a VBScript string, a double quote is written as ""
+    else:
+        pythonw = PureWindowsPath(str(python_exe)).with_name("pythonw.exe")
+        command = f'""{pythonw}"" -m {APP_NAME}'
     return 'Set shell = CreateObject("WScript.Shell")\r\n' f'shell.Run "{command}", 0, False\r\n'
 
 
