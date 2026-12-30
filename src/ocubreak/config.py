@@ -50,6 +50,7 @@ class Lock:
 
 @dataclass
 class Advanced:
+    idle_detection: bool = True  # off: the timers never pause for inactivity
     idle_threshold_minutes: int = 5
     show_widget_at_start: bool = True
 

@@ -297,8 +297,11 @@ class App:
     def _tick(self) -> None:
         try:
             if not self.paused:
-                idle_limit = self.cfg.advanced.idle_threshold_minutes * 60
-                active = read_idle_seconds() < idle_limit
+                if self.cfg.advanced.idle_detection:
+                    idle_limit = self.cfg.advanced.idle_threshold_minutes * 60
+                    active = read_idle_seconds() < idle_limit
+                else:
+                    active = True  # detection off: time counts even when no input is seen
                 for event in self.timers.tick(1.0 if active else 0.0):
                     self._on_event(event)
             self._refresh_widget()

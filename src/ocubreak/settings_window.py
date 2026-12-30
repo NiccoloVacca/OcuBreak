@@ -45,6 +45,7 @@ class SettingsWindow:
         self.advisory_enabled = tk.BooleanVar(master=self.top)
         self.autostart = tk.BooleanVar(master=self.top, value=autostart_on)
         self.show_widget_at_start = tk.BooleanVar(master=self.top)
+        self.idle_detection = tk.BooleanVar(master=self.top)
         self.widgets: dict[str, tk.Widget] = {}
         self.pages: dict[str, tk.Frame] = {}
         self.tab_buttons: dict[str, tk.Button] = {}
@@ -188,20 +189,35 @@ class SettingsWindow:
         self._note(page, "Per ora la scorciatoia è fissa. Sarà modificabile in una prossima versione.", 1)
 
     def _build_advanced(self, page: tk.Frame) -> None:
-        self._spin(page, "idle_threshold_minutes", "Soglia di inattività (minuti)", 1, 60, 0)
-        self._label(page, "Avvio automatico con Windows", 1)
+        self._label(page, "Rileva inattività", 0)
+        tk.Checkbutton(
+            page, variable=self.idle_detection, bg=BG, fg=FG, selectcolor=PANEL,
+            activebackground=BG, activeforeground=FG, command=self._update_states,
+        ).grid(row=0, column=1, sticky="w")
+        self._note(page, "Se attivo, il conteggio si ferma quando non usi mouse né tastiera. "
+                         "Se lo disattivi, il conteggio non si ferma mai: utile se guardi un corso "
+                         "ma vuoi comunque fare le pause.", 1)
+        self._spin(page, "idle_threshold_minutes", "Soglia di inattività (minuti)", 1, 60, 2)
+
+        self._label(page, "Avvia OcuBreak all'accesso a Windows", 3)
         state = "normal" if is_windows() else "disabled"
         tk.Checkbutton(
             page, variable=self.autostart, bg=BG, fg=FG, selectcolor=PANEL,
             activebackground=BG, activeforeground=FG, state=state,
-        ).grid(row=1, column=1, sticky="w")
-        self._label(page, "Mostra widget all'avvio", 2)
+        ).grid(row=3, column=1, sticky="w")
+        self._note(page, "Se attivo, OcuBreak parte da solo ogni volta che accedi a Windows. "
+                         "Se è disattivato, lo avvii tu dal menu Start.", 4)
+
+        self._label(page, "Mostra il widget quando OcuBreak parte", 5)
         tk.Checkbutton(
             page, variable=self.show_widget_at_start, bg=BG, fg=FG, selectcolor=PANEL,
             activebackground=BG, activeforeground=FG,
-        ).grid(row=2, column=1, sticky="w")
+        ).grid(row=5, column=1, sticky="w")
+        self._note(page, "Se attivo, il widget compare appena OcuBreak parte. Se è disattivato, "
+                         "OcuBreak resta ridotto a icona nella barra delle applicazioni: "
+                         "le pause funzionano comunque.", 6)
         if not is_windows():
-            self._note(page, "L'avvio automatico è disponibile solo su Windows per ora.", 3)
+            self._note(page, "L'avvio automatico è disponibile solo su Windows per ora.", 7)
 
     # ----- form values ---------------------------------------------------
 
@@ -213,6 +229,7 @@ class SettingsWindow:
             self.vars[key].set(str(form[key]))
         self.advisory_enabled.set(bool(form["advisory_enabled"]))
         self.show_widget_at_start.set(bool(form["show_widget_at_start"]))
+        self.idle_detection.set(bool(form["idle_detection"]))
         self.autostart.set(autostart_on)
         self._update_states()
 
@@ -221,12 +238,15 @@ class SettingsWindow:
         form["preset"] = key_for_label(self.preset_label.get())
         form["advisory_enabled"] = self.advisory_enabled.get()
         form["show_widget_at_start"] = self.show_widget_at_start.get()
+        form["idle_detection"] = self.idle_detection.get()
         return form
 
     def _update_states(self) -> None:
         custom = key_for_label(self.preset_label.get()) == CUSTOM
         for key in ("cycle_minutes", "break_minutes"):
             self.widgets[key].config(state="normal" if custom else "disabled")
+        detecting = self.idle_detection.get()
+        self.widgets["idle_threshold_minutes"].config(state="normal" if detecting else "disabled")
 
     # ----- actions -------------------------------------------------------
 

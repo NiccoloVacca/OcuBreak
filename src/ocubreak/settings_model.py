@@ -37,6 +37,7 @@ def to_form(cfg: Config) -> dict:
         "background": cfg.lock.background,
         "idle_threshold_minutes": str(cfg.advanced.idle_threshold_minutes),
         "show_widget_at_start": cfg.advanced.show_widget_at_start,
+        "idle_detection": cfg.advanced.idle_detection,
     }
 
 
@@ -80,6 +81,7 @@ def from_form(form: dict) -> Config:
         advanced=Advanced(
             idle_threshold_minutes=_whole_number(form, "idle_threshold_minutes", "Soglia di inattività"),
             show_widget_at_start=bool(form["show_widget_at_start"]),
+            idle_detection=bool(form["idle_detection"]),
         ),
     )
     cfg.validate()
