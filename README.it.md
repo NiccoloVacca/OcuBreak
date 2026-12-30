@@ -48,6 +48,7 @@ Windows può mostrare un avviso di SmartScreen perché il file non è ancora fir
 - **Lingue**: inglese (predefinito) e italiano, da cambiare in qualsiasi momento.
 - **Rilevamento dell'inattività**: i timer si fermano quando smetti di usare tastiera e mouse, e puoi disattivarlo.
 - **Suoni**: una bolla morbida per i preavvisi, un conto alla rovescia da sveglia 5 secondi prima della pausa obbligatoria e suoni delicati all'inizio delle pause. Si possono disattivare.
+- **Avviso di aggiornamento**: all'avvio, OcuBreak controlla su GitHub se esiste una versione più recente e te lo segnala, senza scaricare nulla. Si può disattivare in Avanzate.
 - **Guida al primo avvio**: un breve giro tra widget, menu, pause e impostazioni, mostrato una sola volta.
 - **Nessuna dipendenza**: usa solo la libreria standard di Python.
 

@@ -56,6 +56,7 @@ class Advanced:
     idle_detection: bool = True  # off: the timers never pause for inactivity
     idle_threshold_minutes: int = 5
     show_widget_at_start: bool = True
+    check_updates: bool = True  # ask GitHub for a newer release at start; nothing is downloaded
 
 
 @dataclass

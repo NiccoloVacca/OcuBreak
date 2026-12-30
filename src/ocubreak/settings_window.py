@@ -51,6 +51,7 @@ class SettingsWindow:
         self.autostart = tk.BooleanVar(master=self.top, value=autostart_on)
         self.show_widget_at_start = tk.BooleanVar(master=self.top)
         self.sounds_enabled = tk.BooleanVar(master=self.top)
+        self.check_updates = tk.BooleanVar(master=self.top)
         self.idle_detection = tk.BooleanVar(master=self.top)
         self.current_tab = TAB_KEYS[0]
 
@@ -127,6 +128,7 @@ class SettingsWindow:
         form["advisory_enabled"] = self.advisory_enabled.get()
         form["show_widget_at_start"] = self.show_widget_at_start.get()
         form["sounds_enabled"] = self.sounds_enabled.get()
+        form["check_updates"] = self.check_updates.get()
         form["idle_detection"] = self.idle_detection.get()
         return form
 
@@ -281,6 +283,10 @@ class SettingsWindow:
         self._checkbox(page, self.sounds_enabled, 9)
         self._note(page, t("settings.note_sounds"), 10)
 
+        self._label(page, t("settings.check_updates"), 11)
+        self._checkbox(page, self.check_updates, 11)
+        self._note(page, t("settings.note_check_updates"), 12)
+
     # ----- form values ---------------------------------------------------
 
     def _load(self, form: dict, autostart_on: bool) -> None:
@@ -294,6 +300,7 @@ class SettingsWindow:
         self.advisory_enabled.set(bool(form["advisory_enabled"]))
         self.show_widget_at_start.set(bool(form["show_widget_at_start"]))
         self.sounds_enabled.set(bool(form["sounds_enabled"]))
+        self.check_updates.set(bool(form["check_updates"]))
         self.idle_detection.set(bool(form["idle_detection"]))
         self.autostart.set(autostart_on)
         self._update_states()

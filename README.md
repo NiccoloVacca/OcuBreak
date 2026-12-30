@@ -48,6 +48,7 @@ Windows may show a SmartScreen warning because the file is not signed yet: click
 - **Languages**: English (default) and Italiano, switchable at any time.
 - **Idle detection**: timers pause when you stop using the keyboard and mouse, and you can turn this off.
 - **Sounds**: a soft bubble for notices, a 5-second alarm countdown before a mandatory break, and gentle sounds when breaks start. Can be turned off.
+- **Update notice**: at start, OcuBreak checks GitHub for a newer release and tells you, without downloading anything. Can be turned off in Advanced.
 - **First-run guide**: a short tour of the widget, the menu, the breaks and the settings, shown once.
 - **No runtime dependencies**: it uses only the Python standard library.
 

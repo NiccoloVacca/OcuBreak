@@ -53,6 +53,7 @@ def to_form(cfg: Config) -> dict:
         "idle_detection": cfg.advanced.idle_detection,
         "language": cfg.interface.language,
         "sounds_enabled": cfg.sounds.enabled,
+        "check_updates": cfg.advanced.check_updates,
     }
 
 
@@ -101,6 +102,7 @@ def from_form(form: dict) -> Config:
             idle_threshold_minutes=_whole_number(form, "idle_threshold_minutes", "label.idle"),
             show_widget_at_start=bool(form["show_widget_at_start"]),
             idle_detection=bool(form["idle_detection"]),
+            check_updates=bool(form["check_updates"]),
         ),
         interface=Interface(language=str(form["language"])),
         sounds=Sounds(enabled=bool(form["sounds_enabled"])),

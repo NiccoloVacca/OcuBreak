@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import json
 import queue
+import threading
+import webbrowser
 import subprocess
 import sys
 import tkinter as tk
 from tkinter import messagebox
 
 from . import config as config_mod
+from . import updates
 from .dialogs import ask_minutes
 from .format import format_remaining
 from .i18n import LANGUAGES, language, set_language, t, translate_timer_error
@@ -44,10 +47,11 @@ MENU_START_ADVISORY = 5
 MENU_SKIP = 6
 MENU_REMIND = 7
 MENU_POWER = 9
-MENU_SETTINGS = 10
-MENU_LANGUAGE = 11
-MENU_MINIMIZE = 12
-MENU_QUIT = 14
+MENU_SOUNDS = 10
+MENU_SETTINGS = 11
+MENU_LANGUAGE = 12
+MENU_MINIMIZE = 13
+MENU_QUIT = 15
 
 
 def set_window_icon(window: tk.Tk) -> None:
@@ -93,6 +97,9 @@ class App:
         self._timers_dirty = False
         self._last_tip: int | None = None  # so the same tip is never shown twice in a row
         self._countdown_done = False  # the 5-second sound plays once per mandatory break
+        self._update: updates.Release | None = None  # a newer release found at start
+        self._update_announced = False
+        self._update_menu_index: int | None = None
 
         self.root = tk.Tk()
         self.root.title("OcuBreak")
@@ -231,7 +238,9 @@ class App:
         self.menu.add_command(label="", command=self._remind)              # 7
         self.menu.add_separator()                                          # 8
         self.menu.add_command(label="", command=self._toggle_power)        # 9
-        self.menu.add_command(label="", command=self._settings)            # 10
+        self.sounds_var = tk.BooleanVar(master=self.root, value=self.cfg.sounds.enabled)
+        self.menu.add_checkbutton(label="", variable=self.sounds_var, command=self._toggle_sounds)  # 10
+        self.menu.add_command(label="", command=self._settings)            # 11
 
         self.language_var = tk.StringVar(master=self.root, value=language())
         language_menu = tk.Menu(self.menu, tearoff=0)
@@ -242,9 +251,9 @@ class App:
             )
         self.menu.add_cascade(label="", menu=language_menu)                # 11 language
 
-        self.menu.add_command(label="", command=self._minimize)            # 12
-        self.menu.add_separator()                                          # 13
-        self.menu.add_command(label="", command=self._quit)                # 14
+        self.menu.add_command(label="", command=self._minimize)            # 13
+        self.menu.add_separator()                                          # 14
+        self.menu.add_command(label="", command=self._quit)                # 15
         self._refresh_menu()
 
     def _open_menu_at_button(self) -> None:
@@ -323,6 +332,11 @@ class App:
         except ScheduleError as exc:
             messagebox.showinfo("OcuBreak", translate_timer_error(str(exc)), parent=self.root)
 
+    def _toggle_sounds(self) -> None:
+        """Mute or unmute every sound from the menu. The same setting lives in Settings > Advanced."""
+        self.cfg.sounds.enabled = bool(self.sounds_var.get())
+        config_mod.save(self.cfg)
+
     def _toggle_power(self) -> None:
         self.paused = not self.paused
         self._refresh_widget()
@@ -360,6 +374,7 @@ class App:
 
     def _apply_settings(self, cfg: config_mod.Config, autostart: bool) -> None:
         cfg.interface.tutorial_done = self.cfg.interface.tutorial_done  # saving settings must not replay the guide
+        self.sounds_var.set(cfg.sounds.enabled)  # keep the menu checkbox in step with Settings
         config_mod.save(cfg)
         if is_windows():
             from .platforms import windows
@@ -408,6 +423,7 @@ class App:
                 for event in self.timers.tick(1.0 if active else 0.0):
                     self._on_event(event)
                 self._check_countdown()
+            self._announce_update()
             self._refresh_widget()
         finally:
             self.root.after(TICK_MS, self._tick)
@@ -421,6 +437,26 @@ class App:
         elif event is Event.ADVISORY_DUE:
             play_sound("bubble", self.cfg.sounds.enabled)
             self._show_prompt(PromptKind.ADVISORY)
+
+    def _check_for_update(self) -> None:
+        """Runs in a background thread: the main thread reads the result in _announce_update."""
+        current = updates.current_version()
+        if current is None:
+            return  # unknown installed version: better no notice than a wrong one
+        release = updates.latest_release()
+        if release is not None and updates.is_newer(release.version, current):
+            self._update = release
+
+    def _announce_update(self) -> None:
+        release = self._update
+        if release is None or self._update_announced:
+            return
+        self._update_announced = True
+        self.menu.add_command(label="", command=lambda: webbrowser.open(release.url))
+        self._update_menu_index = self.menu.index("end")
+        self._refresh_menu()
+        if messagebox.askyesno("OcuBreak", t("update.popup", version=release.version), parent=self.root):
+            webbrowser.open(release.url)
 
     def _check_countdown(self) -> None:
         """Play the alarm countdown once, when the mandatory break is 5 seconds away."""
@@ -491,6 +527,8 @@ class App:
     def _refresh_menu(self) -> None:
         """Update the menu entries. Called only when the menu is opened or a choice changes."""
         t_ = self.timers
+        if self._update is not None and self._update_menu_index is not None:
+            self.menu.entryconfigure(self._update_menu_index, label=t("update.menu", version=self._update.version))
         self.menu.entryconfigure(MENU_STATUS, label=t("menu.status", status=self._status_text()))
         self.menu.entryconfigure(MENU_MANDATORY, label=t("menu.mandatory_in", time=format_remaining(t_.t_mandatory)))
         self.menu.entryconfigure(MENU_ADVISORY, label=t("menu.advisory_in", time=format_remaining(t_.t_advisory)))
@@ -499,6 +537,7 @@ class App:
         self.menu.entryconfigure(MENU_SKIP, label=t("action.skip"))
         self.menu.entryconfigure(MENU_REMIND, label=t("action.remind"))
         self.menu.entryconfigure(MENU_POWER, label=t("menu.turn_on") if self.paused else t("menu.turn_off"))
+        self.menu.entryconfigure(MENU_SOUNDS, label=t("menu.sounds"))
         self.menu.entryconfigure(MENU_SETTINGS, label=t("menu.settings"))
         self.menu.entryconfigure(MENU_LANGUAGE, label=t("menu.language"))
         self.menu.entryconfigure(MENU_MINIMIZE, label=t("menu.minimize"))
@@ -513,6 +552,8 @@ class App:
         self.menu.entryconfigure(MENU_REMIND, state="normal" if can_remind else "disabled")
 
     def run(self) -> None:
+        if self.cfg.advanced.check_updates:
+            threading.Thread(target=self._check_for_update, daemon=True).start()
         if not self.cfg.interface.tutorial_done:
             self.root.after(400, self._show_tutorial)  # after the widget is on screen
         self.root.mainloop()

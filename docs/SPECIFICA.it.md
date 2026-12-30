@@ -262,3 +262,7 @@ I suoni sono file WAV generati da `packaging/make_sounds.py` (solo libreria stan
 ## Guida al primo avvio
 
 Alla prima apertura compare una finestra con nove pagine: benvenuto, widget, menu, pausa consigliata, pausa obbligatoria, rinvii e salti, uscita dalla pausa, impostazioni e suoni. Si chiude con Fine o con la X. Viene mostrata una sola volta: il flag `[interface] tutorial_done` resta salvato nel file di configurazione, e salvare le impostazioni non la riattiva.
+
+## Controllo aggiornamenti
+
+Con `[advanced] check_updates = true` (predefinito), all'avvio OcuBreak chiede a GitHub l'ultima release pubblicata e confronta il numero di versione. Se ce n'è una più recente, lo segnala una volta con una finestra e una voce in fondo al menu ☰, che apre la pagina della release. Non scarica né installa nulla. Non invia altri dati oltre alla richiesta. La modifica vale dal prossimo avvio.

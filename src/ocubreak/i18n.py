@@ -186,6 +186,17 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "settings.language": {"en": "Language", "it": "Lingua"},
     "settings.sounds": {"en": "Play sounds", "it": "Riproduci suoni"},
+    "menu.sounds": {"en": "Play sounds", "it": "Riproduci suoni"},
+    "settings.check_updates": {"en": "Check for new versions", "it": "Controlla nuove versioni"},
+    "settings.note_check_updates": {
+        "en": "When OcuBreak starts, it asks GitHub whether a newer version exists. Nothing is downloaded or installed, and the new version applies from the next start.",
+        "it": "All'avvio, OcuBreak chiede a GitHub se esiste una versione più recente. Non scarica né installa nulla, e la modifica vale dal prossimo avvio.",
+    },
+    "update.menu": {"en": "New version {version}: download", "it": "Nuova versione {version}: scarica"},
+    "update.popup": {
+        "en": "OcuBreak {version} is available. Open the download page?",
+        "it": "È disponibile OcuBreak {version}. Aprire la pagina di download?",
+    },
     "settings.note_sounds": {
         "en": "Plays a bubble for notices, a 5-second alarm countdown before a mandatory break, a wave when it starts, and a soft breath for advisory breaks.",
         "it": "Riproduce una bolla per i preavvisi, un conto alla rovescia da sveglia 5 secondi prima della pausa obbligatoria, un'onda quando inizia e un soffio per le pause consigliate.",
@@ -204,7 +215,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "tutorial.p2.title": {"en": "The widget", "it": "Il widget"},
     "tutorial.p2.text": {"en": "It stays on screen with two countdowns: Mandatory is the time left to the full-screen break, Advisory is the time left to the short reminder. English and Italiano switch the language at any time.", "it": "Resta sullo schermo con due conti alla rovescia: Obbligatoria è il tempo che manca alla pausa a schermo intero, Consigliata è il tempo che manca al promemoria breve. English e Italiano cambiano lingua in qualsiasi momento."},
     "tutorial.p3.title": {"en": "The ☰ menu", "it": "Il menu ☰"},
-    "tutorial.p3.text": {"en": "Click ☰, or right-click the widget, to start a break now, skip the next one, postpone a mandatory break, open Settings, change language, minimize or quit.", "it": "Clicca ☰, oppure fai clic destro sul widget, per avviare subito una pausa, saltare la prossima, rinviare una pausa obbligatoria, aprire le Impostazioni, cambiare lingua, ridurre a icona o chiudere."},
+    "tutorial.p3.text": {"en": "Click ☰, or right-click the widget, to start a break now, skip the next one, postpone a mandatory break, play or mute sounds, open Settings, change language, minimize or quit.", "it": "Clicca ☰, oppure fai clic destro sul widget, per avviare subito una pausa, saltare la prossima, rinviare una pausa obbligatoria, attivare o silenziare i suoni, aprire le Impostazioni, cambiare lingua, ridurre a icona o chiudere."},
     "tutorial.p4.title": {"en": "Short break reminder", "it": "Promemoria per la pausa breve"},
     "tutorial.p4.text": {"en": "Every 20 minutes by default, a notification suggests a short break, for example looking far away for 20 seconds. Break now starts it, Ignore skips this one.", "it": "Ogni 20 minuti per default, una notifica propone una pausa breve, per esempio guardare lontano per 20 secondi. Blocca ora la avvia, Ignora la salta questa volta."},
     "tutorial.p5.title": {"en": "Mandatory break", "it": "Pausa obbligatoria"},
@@ -216,7 +227,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "tutorial.p8.title": {"en": "Settings", "it": "Impostazioni"},
     "tutorial.p8.text": {"en": "Mandatory break: preset, cycle, break length and heads-up. Advisory break: interval, length and custom message. Break screen: colours. Advanced: inactivity detection, startup with the system, widget at start, language and sounds.", "it": "Pausa obbligatoria: preset, ciclo, durata e preavviso. Pausa consigliata: intervallo, durata e messaggio personalizzato. Aspetto blocco: colori. Avanzate: rilevamento dell'inattività, avvio con il sistema, widget all'avvio, lingua e suoni."},
     "tutorial.p9.title": {"en": "Sounds", "it": "Suoni"},
-    "tutorial.p9.text": {"en": "A bubble for notices, a 5-second alarm countdown before a mandatory break, a wave when it starts, and a soft breath for advisory breaks. Turn them off in Advanced. Enjoy your breaks!", "it": "Una bolla per i preavvisi, un conto alla rovescia da sveglia 5 secondi prima della pausa obbligatoria, un'onda quando inizia e un soffio leggero per le pause consigliate. Puoi disattivarli in Avanzate. Buone pause!"},
+    "tutorial.p9.text": {"en": "A bubble for notices, a 5-second alarm countdown before a mandatory break, a wave when it starts, and a soft breath for advisory breaks. You can mute them from the ☰ menu or in Advanced. Enjoy your breaks!", "it": "Una bolla per i preavvisi, un conto alla rovescia da sveglia 5 secondi prima della pausa obbligatoria, un'onda quando inizia e un soffio leggero per le pause consigliate. Puoi silenziarli dal menu ☰ o in Avanzate. Buone pause!"},
     # eye-rest tips shown during breaks
     "tip.far.title": {"en": "Look into the distance", "it": "Guarda lontano"},
     "tip.far.text": {"en": "Focus on something at least 6 metres away for 20 seconds.", "it": "Fissa un punto distante almeno 6 metri per 20 secondi."},
