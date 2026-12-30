@@ -41,6 +41,18 @@ MENU_REMIND = 7
 MENU_POWER = 9
 
 
+def set_window_icon(window: tk.Tk) -> None:
+    """Use the OcuBreak icon in the title bar and the taskbar. Silently skipped if it cannot load."""
+    try:
+        from importlib import resources
+
+        icon = tk.PhotoImage(master=window, file=str(resources.files("ocubreak") / "assets" / "icon.png"))
+    except (tk.TclError, OSError):
+        return
+    window.iconphoto(True, icon)
+    window._ocubreak_icon = icon  # keep a reference, or Tk drops the image
+
+
 def read_idle_seconds() -> float:
     if is_windows():
         from .platforms import windows
@@ -72,6 +84,7 @@ class App:
 
         self.root = tk.Tk()
         self.root.title("OcuBreak")
+        set_window_icon(self.root)
         self.root.attributes("-topmost", True)
         self.root.protocol("WM_DELETE_WINDOW", self._minimize)  # X reduces to an icon, never quits
         self.root.configure(bg=BG)

@@ -43,6 +43,8 @@ jobs:
       - name: Build
         run: >
           pyinstaller --noconsole --onefile --name OcuBreak
+          --icon packaging/OcuBreak.ico
+          --add-data "src/ocubreak/assets/icon.png;ocubreak/assets"
           --paths src packaging/ocubreak_launcher.py
       - uses: actions/upload-artifact@v4
         with:

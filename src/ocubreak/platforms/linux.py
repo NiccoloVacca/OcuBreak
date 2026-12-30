@@ -131,6 +131,10 @@ def autostart_dir() -> Path:
     return Path(base) / "autostart"
 
 
+def icon_path() -> Path:
+    return Path(__file__).resolve().parent.parent / "assets" / "icon.png"
+
+
 def desktop_entry(exec_command: str) -> str:
     return (
         "[Desktop Entry]\n"
@@ -138,6 +142,7 @@ def desktop_entry(exec_command: str) -> str:
         "Name=OcuBreak\n"
         "Comment=Regular breaks at the computer\n"
         f"Exec={exec_command}\n"
+        f"Icon={icon_path()}\n"
         "Terminal=false\n"
         "X-GNOME-Autostart-enabled=true\n"
     )
