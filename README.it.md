@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.11%2B-0E3B43?logo=python&logoColor=white">
-  <img src="https://img.shields.io/badge/piattaforma-Linux%20X11-1B5E66">
+  <img src="https://img.shields.io/badge/piattaforma-Windows%20%7C%20Linux%20X11-1B5E66">
   <img src="https://img.shields.io/badge/licenza-GPL--3.0-5EEAD4">
   <a href="https://ko-fi.com/niccolovacca"><img src="https://img.shields.io/badge/Ko--fi-sostieni-FF5E5B?logo=kofi&logoColor=white"></a>
 </p>
@@ -23,12 +23,12 @@ Applicazione desktop che ricorda di fare pause regolari e, quando serve, le impo
 - **Rinvio**: posticipa una pausa obbligatoria, entro un limite che tutela la salute.
 
 > [!NOTE]
-> **Stato: in fase iniziale di sviluppo.** La piattaforma supportata è **Linux con X11**. Il supporto a macOS arriverà in una versione successiva. Il comportamento descritto qui è quello previsto.
+> **Stato: prima versione.** Le piattaforme supportate sono **Windows 10 e 11** e **Linux con X11**. Il supporto a macOS arriverà in una versione successiva. Le funzioni descritte sono implementate, ma vanno ancora provate: segnala ciò che non funziona.
 
 ## Requisiti
 
 - Windows 10 o 11, oppure Linux con sessione X11 (Wayland non è supportato)
-- Python 3.11 o superiore
+- Python 3.11 o superiore (non serve per l'eseguibile di Windows)
 - Tkinter, di solito nel pacchetto `python3-tk`
 - `mpv` (opzionale), per sfondi immagine o video
 
@@ -42,6 +42,12 @@ Su Fedora servono `python3-tkinter` e `libXScrnSaver`. Su Arch servono `tk` e `l
 
 ## Installazione
 
+### Windows
+
+Scarica `OcuBreak.exe` dalla pagina [Releases](https://github.com/niccolovacca/ocubreak/releases) e avvialo. Windows potrebbe mostrare un avviso di SmartScreen, perché il file non è firmato: clicca su **Ulteriori informazioni**, poi su **Esegui comunque**.
+
+### Da sorgente (Windows e Linux)
+
 ```bash
 git clone https://github.com/niccolovacca/ocubreak.git
 cd ocubreak
@@ -52,17 +58,7 @@ pip install -e .
 
 ## Avvio
 
-Apri **OcuBreak** dal menu delle applicazioni. Se è già in esecuzione, riaprirlo mostra di nuovo il widget.
-
-È disponibile anche la riga di comando:
-
-```bash
-ocubreak start      # avvia i timer
-ocubreak stop       # ferma tutti i timer
-ocubreak skip       # salta la prossima pausa obbligatoria, se il margine di rinvio lo consente
-ocubreak break      # avvia subito una pausa obbligatoria
-ocubreak status     # mostra il tempo rimanente alle pause
-```
+Su Windows apri **OcuBreak** dal menu Start. Su Linux, dopo l'installazione, lancia `ocubreak` da terminale. Se è già in esecuzione, riaprirlo mostra di nuovo il widget.
 
 Il widget ha un pulsante ☰ e un menu con il clic destro. Le voci sono scritte per esteso, per esempio "Avvia pausa obbligatoria ora" e "Salta la prossima pausa".
 
@@ -94,12 +90,14 @@ background_color = "#000000"
 background = ""              # percorso di un'immagine o di un video
 
 [advanced]
-idle_threshold_minutes = 5
+idle_detection = true          # false: i timer non si fermano mai per inattività
+idle_threshold_minutes = 5     # usato solo con idle_detection = true
+show_widget_at_start = true    # false: all'avvio resta ridotto a icona nella barra
 ```
 
 ## Come funzionano i timer
 
-- I timer contano solo mentre usi il computer. Dopo 5 minuti senza input si fermano.
+- Con il rilevamento dell'inattività attivo (predefinito), i timer contano solo mentre usi il computer: dopo 5 minuti senza input da tastiera o mouse si fermano. Puoi disattivarlo nelle Impostazioni per far contare il tempo sempre, per esempio mentre segui un corso.
 - Una pausa obbligatoria completata azzera entrambi i timer.
 - Una pausa consigliata completata azzera solo il proprio timer.
 - Durante qualsiasi pausa i timer sono congelati.

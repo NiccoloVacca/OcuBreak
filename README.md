@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.11%2B-0E3B43?logo=python&logoColor=white">
-  <img src="https://img.shields.io/badge/platform-Linux%20X11-1B5E66">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20X11-1B5E66">
   <img src="https://img.shields.io/badge/license-GPL--3.0-5EEAD4">
   <a href="https://ko-fi.com/niccolovacca"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white"></a>
 </p>
@@ -23,12 +23,12 @@ A desktop app that reminds you to take regular breaks and, when needed, enforces
 - **Postpone**: delay a mandatory break, within a limit that protects your health.
 
 > [!NOTE]
-> **Status: in early development.** The supported platform is **Linux with X11**. macOS support will come in a later release. The behavior described below is the planned behavior.
+> **Status: early release.** The supported platforms are **Windows 10/11** and **Linux with X11**. macOS support will come in a later release. The features described below are implemented, but still need testing: please report anything that does not work.
 
 ## Requirements
 
 - Windows 10 or 11, or Linux with an X11 session (Wayland is not supported)
-- Python 3.11 or newer
+- Python 3.11 or newer (not needed for the Windows executable)
 - Tkinter, usually packaged as `python3-tk`
 - `mpv` (optional), for image or video backgrounds
 
@@ -42,6 +42,12 @@ On Fedora, install `python3-tkinter` and `libXScrnSaver`. On Arch, install `tk` 
 
 ## Installation
 
+### Windows
+
+Download `OcuBreak.exe` from the [Releases page](https://github.com/niccolovacca/ocubreak/releases) and run it. Windows may show a SmartScreen warning because the file is not signed: click **More info**, then **Run anyway**.
+
+### From source (Windows and Linux)
+
 ```bash
 git clone https://github.com/niccolovacca/ocubreak.git
 cd ocubreak
@@ -52,17 +58,7 @@ pip install -e .
 
 ## Running
 
-Open **OcuBreak** from your applications menu. If it is already running, opening it again shows the widget.
-
-The command line is also available:
-
-```bash
-ocubreak start      # start the timers
-ocubreak stop       # pause all timers
-ocubreak skip       # skip the next mandatory break, if the postpone margin allows it
-ocubreak break      # start a mandatory break now
-ocubreak status     # print the time left to the next breaks
-```
+On Windows, open **OcuBreak** from the Start menu. On Linux, run `ocubreak` in a terminal after installing. If it is already running, opening it again shows the widget.
 
 The widget has a ☰ button and a right-click menu with plain-language entries, such as "Start mandatory break now" and "Skip the next break".
 
@@ -94,12 +90,14 @@ background_color = "#000000"
 background = ""              # path to an image or video
 
 [advanced]
-idle_threshold_minutes = 5
+idle_detection = true          # false: the timers never pause for inactivity
+idle_threshold_minutes = 5     # used only when idle_detection = true
+show_widget_at_start = true    # false: start minimized to the taskbar
 ```
 
 ## How the timers work
 
-- Timers count only while you are using the computer. After 5 minutes without input, they pause.
+- With idle detection on (the default), timers count only while you are using the computer: after 5 minutes without keyboard or mouse input, they pause. Turn it off in Settings to count all the time, for example while watching a course.
 - A completed mandatory break resets both timers.
 - A completed advisory break resets only the advisory timer.
 - Timers are frozen during any break.
