@@ -19,7 +19,18 @@
 
 Ore davanti allo schermo affaticano occhi, collo e postura, e un semplice avviso è facile da ignorare. OcuBreak mostra il conto alla rovescia alla prossima pausa e, quando arriva il momento, copre tutti i monitor con una schermata di pausa a schermo intero, così la pausa avviene davvero. Puoi sempre terminarla in anticipo con un tasto d'emergenza.
 
-<!-- Qui va uno screenshot o una GIF di una pausa. -->
+<p align="center">
+  <img src="docs/images/widget.png" alt="Widget di OcuBreak con i conti alla rovescia" width="300">
+</p>
+
+<p align="center">
+  <img src="docs/images/break-overlay-demo.gif" alt="Schermata della pausa obbligatoria con l'animazione del consiglio per gli occhi" width="640">
+</p>
+
+<p align="center">
+  <img src="docs/images/heads-up-notice-demo.gif" alt="Preavviso prima della pausa obbligatoria" width="640"><br>
+  <img src="docs/images/advisory-notice-demo.gif" alt="Notifica della pausa consigliata" width="640">
+</p>
 
 ## Funzionalità
 
@@ -92,7 +103,13 @@ message = "Guarda fuori dalla finestra e sbatti lentamente le palpebre."
 
 ## Configurazione
 
-Apri **Impostazioni** dal menu del widget. Le impostazioni sono salvate in:
+Apri **Impostazioni** dal menu del widget. La scheda Avanzate contiene lingua, rilevamento dell'inattività, avvio con Windows e opzioni del widget:
+
+<p align="center">
+  <img src="docs/images/settings-advanced.png" alt="Scheda impostazioni Avanzate" width="420">
+</p>
+
+Le impostazioni sono salvate in:
 
 ```
 ~/.config/ocubreak/config.toml          (Linux)

@@ -19,7 +19,18 @@
 
 Long hours in front of a screen tire your eyes, neck and posture, and a plain notification is easy to dismiss. OcuBreak shows a countdown to your next break and, when the time comes, covers every monitor with a full-screen break screen, so the break actually happens. You can always leave it early with an emergency key.
 
-<!-- Screenshot or GIF of a break goes here. -->
+<p align="center">
+  <img src="docs/images/widget.png" alt="OcuBreak widget with countdowns" width="300">
+</p>
+
+<p align="center">
+  <img src="docs/images/break-overlay-demo.gif" alt="Mandatory break screen with an eye-rest tip animation" width="640">
+</p>
+
+<p align="center">
+  <img src="docs/images/heads-up-notice-demo.gif" alt="Heads-up notice before a mandatory break" width="640"><br>
+  <img src="docs/images/advisory-notice-demo.gif" alt="Advisory break notice with a 5-second break" width="640">
+</p>
 
 ## Features
 
@@ -92,7 +103,13 @@ message = "Look out of the window and blink slowly."
 
 ## Configuration
 
-Open **Settings** from the widget menu. Settings are saved in:
+Open **Settings** from the widget menu. The Advanced tab holds the language, idle detection, Windows startup and the widget options:
+
+<p align="center">
+  <img src="docs/images/settings-advanced.png" alt="Advanced settings tab" width="420">
+</p>
+
+Settings are saved in:
 
 ```
 ~/.config/ocubreak/config.toml          (Linux)
