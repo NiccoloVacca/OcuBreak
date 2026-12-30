@@ -48,7 +48,7 @@ def _add_tone(buf: list[float], start: float, freq0: float, freq1: float, length
 
 
 def bubble() -> None:
-    """Relaxed bubble pop for notices: two soft rising bubbles."""
+    """Old generated bubble, kept for reference only. The app uses the Freesound pop instead."""
     buf = _seconds(0.9)
     _add_tone(buf, 0.00, 380, 820, 0.22, 14, 1.0)
     _add_tone(buf, 0.18, 520, 1100, 0.30, 12, 0.7)
@@ -97,11 +97,34 @@ def breath() -> None:
     _write("breath.wav", buf)
 
 
+def tick() -> None:
+    """Soft click for each of the last five seconds of a break."""
+    buf = _seconds(0.12)
+    for i in range(len(buf)):
+        t = i / RATE
+        buf[i] = math.exp(-t * 60) * math.sin(2 * math.pi * 1800 * t) * min(1.0, t * 400)
+    _write("tick.wav", buf)
+
+
+def resume() -> None:
+    """Soft major chord (C5, E5, G5) with a slow attack and a long fade: back to work."""
+    dur = 1.3
+    buf = _seconds(dur)
+    for i in range(len(buf)):
+        t = i / RATE
+        env = min(1.0, t / 0.15) * math.exp(-t * 2.6)
+        chord = sum(math.sin(2 * math.pi * f * t) for f in (523.25, 659.25, 783.99)) / 3
+        buf[i] = env * chord
+    _write("resume.wav", buf)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    bubble()
+    # bubble.wav is the Freesound pop (CC0), see docs/SOUNDS.md: not generated here
     countdown()
     wave_sound()
     breath()
+    tick()
+    resume()
     for path in sorted(OUT.glob("*.wav")):
         print(path.name, path.stat().st_size, "bytes")

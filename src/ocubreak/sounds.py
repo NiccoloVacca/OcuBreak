@@ -10,7 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-NAMES = ("bubble", "countdown", "wave", "breath")  # notice, 5-second countdown, mandatory start, advisory start
+NAMES = ("bubble", "countdown", "wave", "breath", "tick", "resume")
+# notice, 5-second countdown, mandatory start, advisory start, tick in the last 5 seconds, resume after a break
 LINUX_PLAYERS = ("paplay", "pw-play", "aplay")
 
 

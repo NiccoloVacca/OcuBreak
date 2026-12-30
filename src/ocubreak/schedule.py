@@ -46,6 +46,7 @@ def overlay_spec(kind: BreakKind, cfg: Config, break_seconds: int, tip: Tip | No
         "language": lang,
         "tip_title": "",
         "tip_text": "",
+        "sounds": cfg.sounds.enabled,
         "tip_animation": "",
     }
     if tip is not None:

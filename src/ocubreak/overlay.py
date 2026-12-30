@@ -11,11 +11,13 @@ without a display.
 from __future__ import annotations
 
 import json
+import math
 import sys
 import time
 from dataclasses import dataclass
 
 from .format import format_remaining
+from .sounds import play as play_sound
 from .platforms import is_windows
 
 # Virtual-key codes for Ctrl+Alt+Shift+Q, read from the keyboard state.
@@ -37,6 +39,7 @@ class OverlaySpec:
     tip_title: str = ""
     tip_text: str = ""
     tip_animation: str = ""  # path to an animated GIF, or ""
+    sounds: bool = True      # play a tick during the last 5 seconds
 
 
 def parse_spec(raw: str) -> OverlaySpec:
@@ -198,6 +201,7 @@ def run(spec: OverlaySpec) -> int:
 
     result = {"code": 0}
     deadline = time.monotonic() + spec.seconds
+    last_tick = {"second": None}  # the last whole second announced with a tick
 
     def finish(code: int) -> None:
         result["code"] = code
@@ -211,6 +215,10 @@ def run(spec: OverlaySpec) -> int:
             return
         for canvas, bar, left, top, bottom in progress:
             canvas.coords(bar, left, top, left + HOLD_BAR_WIDTH * fraction, bottom)
+        second = math.ceil(remaining)
+        if 1 <= second <= 5 and second != last_tick["second"]:
+            last_tick["second"] = second
+            play_sound("tick", spec.sounds)
         text = format_remaining(remaining)
         for win, canvas, countdown in screens:
             canvas.itemconfigure(countdown, text=text)

@@ -16,7 +16,7 @@ def test_each_sound_is_a_valid_mono_wav(name):
         assert fh.getnchannels() == 1
         assert fh.getsampwidth() == 2
         assert fh.getframerate() == 22050
-        assert fh.getnframes() / fh.getframerate() >= 0.2
+        assert fh.getnframes() / fh.getframerate() >= 0.05
 
 
 def test_countdown_lasts_five_seconds():

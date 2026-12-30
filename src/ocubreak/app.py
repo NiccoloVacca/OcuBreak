@@ -305,6 +305,8 @@ class App:
         self._close_overlay_log()
         if code != 0:
             self._report_overlay_error(code)
+        else:
+            play_sound("resume", self.cfg.sounds.enabled)  # back to work: played here, the main app stays alive
         self._end_break()
 
     def _close_overlay_log(self) -> None:
