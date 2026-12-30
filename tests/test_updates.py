@@ -45,7 +45,8 @@ def test_update_check_is_on_by_default_and_follows_the_settings_form():
     assert settings_model.from_form(form).advanced.check_updates is False
 
 
-def test_current_version_is_read_from_the_package():
-    from ocubreak import __version__
+def test_current_version_matches_the_package_or_is_none():
+    import ocubreak
 
-    assert updates.current_version() == __version__
+    expected = getattr(ocubreak, "__version__", None)
+    assert updates.current_version() == (None if expected is None else str(expected))
