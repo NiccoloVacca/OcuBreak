@@ -19,10 +19,14 @@ OUT = Path(__file__).resolve().parent.parent / "src" / "ocubreak" / "assets" / "
 W, H = 480, 270
 FRAMES = 24
 DELAY_MS = 90
-BG = (14, 59, 67)        # #0E3B43
+# The background is a key colour, made transparent in the GIF, so the animation
+# sits on whatever background colour the user chooses for the break screen.
+KEY = (255, 0, 255)      # transparent in the GIF
 ACCENT = (94, 234, 212)  # #5EEAD4
 SOFT = (27, 94, 102)     # #1B5E66
 LIGHT = (240, 253, 250)  # #F0FDFA
+BG = KEY
+PALETTE = [KEY, ACCENT, SOFT, LIGHT]  # only these colours, so the transparent index is exact
 
 
 def _canvas() -> tuple[Image.Image, ImageDraw.ImageDraw]:
@@ -30,15 +34,28 @@ def _canvas() -> tuple[Image.Image, ImageDraw.ImageDraw]:
     return img, ImageDraw.Draw(img)
 
 
+def _palette_image() -> Image.Image:
+    flat = []
+    for colour in PALETTE:
+        flat.extend(colour)
+    flat.extend([0] * (768 - len(flat)))
+    palette = Image.new("P", (1, 1))
+    palette.putpalette(flat)
+    return palette
+
+
 def _save(frames: list[Image.Image], name: str) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    frames[0].save(
+    palette = _palette_image()
+    quantized = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in frames]
+    quantized[0].save(
         OUT / name,
         save_all=True,
-        append_images=frames[1:],
+        append_images=quantized[1:],
         duration=DELAY_MS,
         loop=0,
-        optimize=True,
+        transparency=0,   # index 0 is KEY
+        disposal=2,       # each frame replaces the previous one
     )
 
 
@@ -114,8 +131,7 @@ def palm() -> list[Image.Image]:
         radius = int(60 + 40 * breath)
         for ring in range(4):
             r = radius + ring * 28
-            tint = tuple(int(BG[c] + (SOFT[c] - BG[c]) * (1 - ring / 4)) for c in range(3))
-            d.ellipse((W / 2 - r, H / 2 - r, W / 2 + r, H / 2 + r), outline=tint, width=10)
+            d.ellipse((W / 2 - r, H / 2 - r, W / 2 + r, H / 2 + r), outline=SOFT, width=10)
         frames.append(img)
     return frames
 

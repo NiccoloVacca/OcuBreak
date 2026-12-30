@@ -7,6 +7,7 @@ the eye-rest animations are not shown: the rest of the break works the same.
 from __future__ import annotations
 
 import importlib.util
+import math
 from pathlib import Path
 
 
@@ -52,17 +53,26 @@ def background_image(path: str, width: int, height: int):
         return None
 
 
-def animation_frames(path: str, width: int, height: int) -> list:
-    """Every frame of an animated GIF, fitted to width x height. Empty if Pillow is missing or the file is unreadable."""
-    try:
-        from PIL import Image, ImageSequence
-    except ImportError:
+def tk_animation_frames(tk, master, path: str, box_width: int, box_height: int) -> list:
+    """Every frame of an animated GIF, read by Tk itself, so Pillow is not needed.
+
+    Frames are reduced by a whole factor when they are larger than the box, to keep the scaling sharp.
+    Returns an empty list if the file cannot be read.
+    """
+    frames = []
+    index = 0
+    while True:
+        try:
+            frames.append(tk.PhotoImage(master=master, file=path, format=f"gif -index {index}"))
+        except tk.TclError:
+            break  # past the last frame
+        index += 1
+    if not frames:
         return []
-    try:
-        with Image.open(path) as source:
-            return [fit(frame.convert("RGB"), width, height) for frame in ImageSequence.Iterator(source)]
-    except (OSError, ValueError):
-        return []
+    factor = max(1, math.ceil(max(frames[0].width() / box_width, frames[0].height() / box_height)))
+    if factor > 1:
+        frames = [frame.subsample(factor) for frame in frames]
+    return frames
 
 
 def is_image_file(path: str) -> bool:

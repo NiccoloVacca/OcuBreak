@@ -180,9 +180,10 @@ def run(spec: OverlaySpec) -> int:
                 width=int(mon.width * 0.6), justify="center",
             )
             if spec.tip_animation:
-                frames = pictures.animation_frames(spec.tip_animation, int(mon.width * 0.25), int(mon.height * 0.12))
-                if frames:
-                    photos = [_to_photo(frame, win, tk) for frame in frames]
+                photos = pictures.tk_animation_frames(
+                    tk, win, spec.tip_animation, int(mon.width * 0.25), int(mon.height * 0.12),
+                )
+                if photos:
                     images.extend(photos)
                     item = canvas.create_image(cx, int(mon.height * 0.22), image=photos[0])
                     animated.append((canvas, item, photos))
