@@ -42,16 +42,24 @@ jobs:
           python -m pip install pyinstaller
       - name: Build
         run: >
-          pyinstaller --noconsole --onefile --name OcuBreak
+          pyinstaller --noconsole --onedir --name OcuBreak
           --icon packaging/OcuBreak.ico
           --add-data "src/ocubreak/assets;ocubreak/assets"
           --paths src packaging/ocubreak_launcher.py
+      - name: Zip the application folder
+        run: Compress-Archive -Path dist/OcuBreak -DestinationPath dist/OcuBreak-windows.zip
+      - name: Write SHA-256 checksum
+        run: (Get-FileHash dist/OcuBreak-windows.zip -Algorithm SHA256).Hash.ToLower() + "  OcuBreak-windows.zip" | Out-File -Encoding ascii dist/OcuBreak-windows.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: OcuBreak-windows
-          path: dist/OcuBreak.exe
+          path: |
+            dist/OcuBreak-windows.zip
+            dist/OcuBreak-windows.zip.sha256
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/OcuBreak.exe
+          files: |
+            dist/OcuBreak-windows.zip
+            dist/OcuBreak-windows.zip.sha256
           generate_release_notes: true
