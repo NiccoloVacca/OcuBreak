@@ -34,9 +34,12 @@ Long hours in front of a screen tire your eyes, neck and posture, and a plain no
 
 ## Download
 
-**[⬇ Download OcuBreak for Windows](https://github.com/niccolovacca/ocubreak/releases/latest/download/OcuBreak.exe)**: the latest version, no Python needed.
+**[⬇ Download OcuBreak for Windows](https://github.com/niccolovacca/ocubreak/releases/latest/download/OcuBreak-windows.zip)**: the latest version, no Python needed. Unzip it and run `OcuBreak.exe` inside the folder.
 
 Windows may show a SmartScreen warning because the file is not signed yet: click **More info**, then **Run anyway**. On Linux, see [Installation](#installation).
+
+> [!NOTE]
+> If your antivirus flags `OcuBreak.exe`, it is most likely a false positive. The files are built automatically from the public source code by GitHub Actions, and heuristic scanners often flag unsigned programs packaged with PyInstaller. Some engines may keep flagging it until the build is signed. To check the download yourself, compare its SHA-256 with the `OcuBreak-windows.zip.sha256` file attached to the release.
 
 ## Features
 
@@ -59,7 +62,7 @@ Windows may show a SmartScreen warning because the file is not signed yet: click
 
 ### Windows
 
-Download `OcuBreak.exe` from the [Releases page](https://github.com/niccolovacca/ocubreak/releases) and run it. Windows may show a SmartScreen warning because the file is not signed: click **More info**, then **Run anyway**.
+Download `OcuBreak-windows.zip` from the [Releases page](https://github.com/niccolovacca/ocubreak/releases), unzip it, and run `OcuBreak.exe` inside the folder. Keep the whole folder together: the program needs the files next to it. Windows may show a SmartScreen warning because the file is not signed: click **More info**, then **Run anyway**.
 
 No Python installation is needed for the executable.
 

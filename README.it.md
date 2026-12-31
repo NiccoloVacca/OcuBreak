@@ -34,9 +34,12 @@ Ore davanti allo schermo affaticano occhi, collo e postura, e un semplice avviso
 
 ## Download
 
-**[⬇ Scarica OcuBreak per Windows](https://github.com/niccolovacca/ocubreak/releases/latest/download/OcuBreak.exe)**: l'ultima versione, senza bisogno di Python.
+**[⬇ Scarica OcuBreak per Windows](https://github.com/niccolovacca/ocubreak/releases/latest/download/OcuBreak-windows.zip)**: l'ultima versione, senza bisogno di Python. Estrai lo zip ed esegui `OcuBreak.exe` dentro la cartella.
 
 Windows può mostrare un avviso di SmartScreen perché il file non è ancora firmato: clicca **Ulteriori informazioni**, poi **Esegui comunque**. Su Linux, vedi [Installazione](#installazione).
+
+> [!NOTE]
+> Se il tuo antivirus segnala `OcuBreak.exe`, si tratta quasi certamente di un falso positivo. I file sono generati automaticamente dal codice sorgente pubblico da GitHub Actions, e i sistemi di analisi euristica spesso segnalano i programmi non firmati impacchettati con PyInstaller. Alcuni motori potrebbero continuare a segnalarlo finché la build non sarà firmata. Per verificare il download da te, confronta il suo SHA-256 con il file `OcuBreak-windows.zip.sha256` allegato alla release.
 
 ## Funzionalità
 
@@ -59,7 +62,7 @@ Windows può mostrare un avviso di SmartScreen perché il file non è ancora fir
 
 ### Windows
 
-Scarica `OcuBreak.exe` dalla pagina [Releases](https://github.com/niccolovacca/ocubreak/releases) e avvialo. Windows potrebbe mostrare un avviso di SmartScreen, perché il file non è firmato: clicca su **Ulteriori informazioni**, poi su **Esegui comunque**.
+Scarica `OcuBreak-windows.zip` dalla pagina [Releases](https://github.com/niccolovacca/ocubreak/releases), estrailo ed esegui `OcuBreak.exe` dentro la cartella. Tieni insieme tutta la cartella: il programma ha bisogno dei file accanto a sé. Windows potrebbe mostrare un avviso di SmartScreen, perché il file non è firmato: clicca su **Ulteriori informazioni**, poi su **Esegui comunque**.
 
 Per l'eseguibile non serve installare Python.
 
